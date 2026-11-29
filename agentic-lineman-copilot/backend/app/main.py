@@ -50,6 +50,16 @@ app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials
                    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
                    allow_methods=["*"], allow_headers=["*"])
 
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    """Make browsers re-check pages, CSS and JS on every load (cheap 304 via ETag),
+    so a new deploy shows up immediately instead of an old cached copy."""
+    response = await call_next(request)
+    if not request.url.path.startswith(("/api", "/photos")):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 app.include_router(transformers.router)
 app.include_router(tickets.router)
 app.include_router(system.router)

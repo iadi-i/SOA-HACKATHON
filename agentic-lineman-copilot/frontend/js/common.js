@@ -195,7 +195,7 @@ export const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="curr
 const NAV = [
   ['', [['index.html', 'About the project', 'about']]],
   ['Live prototype', [['dashboard.html', 'Dashboard', 'overview'], ['pipeline.html', 'Work orders', 'orders'], ['review.html', 'Photo review', 'review'], ['tickets.html', 'Tickets', 'tickets']]],
-  ['Team & system', [['linemen.html', 'Field team', 'team'], ['architecture.html', 'System', 'system']]],
+  ['Team', [['linemen.html', 'Field team', 'team']]],
 ]
 const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([href, label]) => [href, label])))
 export let latestStats = null

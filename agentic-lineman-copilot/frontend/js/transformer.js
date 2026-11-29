@@ -27,10 +27,10 @@ let tx = null
 async function refresh() {
   const [t, history] = await Promise.all([api.transformer(id), api.history(id)])
   tx = t
-  document.title = `${t.id} · Agentic Lineman Copilot`
+  document.title = `${t.id} · Bidyut Rakshak`
   $('#title').innerHTML = `<span class="mono cyan">${esc(t.id)}</span> · ${esc(t.name)}`
   $('#status-badge').innerHTML = badge(t.status)
-  $('#fault-tag').innerHTML = t.active_fault ? `<span class="badge b-red">Simulated fault: ${esc(t.active_fault)}</span>` : ''
+  $('#fault-tag').innerHTML = t.active_fault ? `<span class="badge b-red">Test condition: ${esc(t.active_fault)}</span>` : ''
   $('#subtitle').textContent = `${t.village} · ${t.capacity_kva} kVA · ${t.consumers_served} consumers · ${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}${t.agri_feeder ? ' · agricultural feeder' : ''}`
   $('#meter').innerHTML = meter(t.failure_prob_30d, 'derived from risk score')
   $('#riskbar').innerHTML = riskBar(t.risk_score)
@@ -38,7 +38,7 @@ async function refresh() {
   $('#explanation').textContent = t.explanation
   $('#reasons').innerHTML = t.reasons.map((r) => `<li>${esc(r)}</li>`).join('')
   $('#ticket-link').innerHTML = t.open_ticket_id
-    ? `Open ticket #${t.open_ticket_id} · <a href="pipeline.html">see agent pipeline →</a>` : ''
+    ? `Open ticket #${t.open_ticket_id} · <a href="pipeline.html">view work order →</a>` : ''
 
   for (const [k, , unit, warnDefault] of SIGNALS) {
     const warn = k === 'load_current' ? t.rated_current : warnDefault
@@ -46,8 +46,8 @@ async function refresh() {
     const hot = warn != null && value > warn
     const el = $(`#v-${k}`)
     el.innerHTML = `${fix(value, value < 10 ? 2 : 1)} <span class="tiny dim">${unit}</span>`
-    el.style.color = hot ? '#fca5a5' : '#fff'
-    $(`#c-${k}`).innerHTML = sparkline(history.map((h) => h[k]), { warn, color: hot ? '#ef4444' : '#22d3ee', id: k })
+    el.style.color = hot ? 'var(--red)' : 'var(--text)'
+    $(`#c-${k}`).innerHTML = sparkline(history.map((h) => h[k]), { warn, color: hot ? 'var(--red)' : 'var(--accent)', id: k })
   }
 }
 

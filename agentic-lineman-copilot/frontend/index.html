@@ -3,30 +3,194 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard · Agentic Lineman Copilot</title>
+  <title>Bidyut Rakshak · Predict. Prevent. Power on.</title>
+  <meta name="description" content="Bidyut Rakshak: IoT + AI copilot that predicts distribution transformer failures and sends linemen work orders in Odia or Hindi.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="container stack">
-  <div class="grid grid-4">
-    <div class="card"><div class="stat-label">Monitored transformers</div><div class="stat-value cyan" id="s-monitored">–</div></div>
-    <div class="card"><div class="stat-label">Critical</div><div class="stat-value red" id="s-critical">–</div><div class="tiny dim" id="s-watch"></div></div>
-    <div class="card"><div class="stat-label">Open tickets</div><div class="stat-value amber" id="s-open">–</div><div class="tiny dim" id="s-pending"></div></div>
-    <div class="card"><div class="stat-label">Closed today</div><div class="stat-value green" id="s-closed">–</div></div>
-  </div>
-  <div class="card flush">
-    <div class="spread" style="padding:16px 16px 0">
-      <div class="card-title" style="margin:0">Distribution transformers · Khordha / Bhubaneswar circle</div>
-      <div class="tiny dim">Live · simulated sensors update every 2 s</div>
+
+  <!-- ============================================================ hero -->
+  <section class="hero">
+    <div>
+      <span class="pill">⚡ Hackathon problem TX-ELE-01 · Odisha DISCOM</span>
+      <h1 style="margin-top:16px">Bidyut Rakshak</h1>
+      <div class="tagline">Predict. Prevent. Power on.</div>
+      <p class="lede">An IoT + AI copilot that watches every distribution transformer, predicts a failure <b>before</b> it happens,
+        and sends the nearest lineman a clear work order in <b>Odia or Hindi</b>, so villages keep their power.</p>
+      <div class="row">
+        <a class="btn btn-primary" href="dashboard.html">Open the live dashboard →</a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
     </div>
-    <table style="min-width:820px;margin-top:8px">
-      <thead><tr><th>ID</th><th>Village</th><th>Capacity</th><th>Consumers</th><th>Oil temp</th><th>Current</th><th>Risk</th><th>Likely fault</th><th>Status</th></tr></thead>
-      <tbody id="tx-body"><tr><td colspan="9" class="dim" style="text-align:center;padding:24px">Loading…</td></tr></tbody>
-    </table>
-  </div>
-  <p class="tiny dim">Tip: open a transformer and inject a fault to start the demo. When risk crosses 70 % the agents run automatically.</p>
+    <svg class="hero-art" viewBox="0 0 360 300" role="img" aria-label="A pole-mounted transformer with a sensor sending an alert to a lineman's phone">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- wires -->
+        <path d="M0 40 Q90 62 180 40 T360 40" style="stroke:var(--line)" stroke-width="2"/>
+        <!-- pole -->
+        <path d="M110 40 V290" style="stroke:var(--muted)" stroke-width="6"/>
+        <path d="M76 56 H144" style="stroke:var(--muted)" stroke-width="5"/>
+        <!-- transformer -->
+        <rect x="70" y="120" width="80" height="90" rx="10" style="fill:var(--surface-3);stroke:var(--text-2)" stroke-width="2.5"/>
+        <path d="M84 132 V198 M136 132 V198" style="stroke:var(--line)" stroke-width="5"/>
+        <path d="M88 120 V104 M110 120 V100 M132 120 V104" style="stroke:var(--text-2)" stroke-width="3"/>
+        <path d="M88 104 L84 56 M110 100 V56 M132 104 L136 56" style="stroke:var(--line)" stroke-width="1.5"/>
+        <!-- sensor box -->
+        <rect x="150" y="150" width="30" height="24" rx="5" style="fill:var(--accent)"/>
+        <circle class="glow" cx="165" cy="162" r="18" style="fill:var(--accent)" opacity=".35"/>
+        <!-- signal arcs -->
+        <path d="M192 146 Q204 162 192 178" style="stroke:var(--accent)" stroke-width="3"/>
+        <path class="glow" d="M204 136 Q222 162 204 188" style="stroke:var(--accent)" stroke-width="3"/>
+        <!-- phone -->
+        <rect x="236" y="120" width="96" height="164" rx="16" style="fill:var(--surface);stroke:var(--text-2)" stroke-width="3"/>
+        <rect x="248" y="142" width="72" height="44" rx="10" style="fill:color-mix(in srgb, var(--accent) 20%, var(--surface))"/>
+        <path d="M258 156 H306 M258 168 H294" style="stroke:var(--accent)" stroke-width="4"/>
+        <rect x="262" y="196" width="58" height="34" rx="10" style="fill:color-mix(in srgb, var(--green) 22%, var(--surface))"/>
+        <path d="M276 213 l7 7 l13 -14" style="stroke:var(--green)" stroke-width="4"/>
+        <circle cx="284" cy="266" r="6" style="stroke:var(--line)" stroke-width="2"/>
+        <!-- ground -->
+        <path d="M20 290 H340" style="stroke:var(--line)" stroke-width="2"/>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============================================================ problem in numbers -->
+  <section>
+    <div class="section-title"><span class="eyebrow">The problem</span><h2>Transformer failures in India, in numbers</h2></div>
+    <div class="grid grid-4">
+      <div class="card"><div class="big-stat red" data-count="1.3" data-dec="1" data-suffix=" million">1.3 million</div><div class="small text-2" style="margin-top:6px">distribution transformers fail every year in India</div>
+        <div class="stat-src">Source: CEA, via <a href="https://www.mercomindia.com/cea-steps-in-as-distribution-transformer-failures-hit-1-3-million-a-year" target="_blank" rel="noopener">Mercom India</a> (Nov 2025)</div></div>
+      <div class="card"><div class="big-stat amber" data-count="90" data-suffix="%">90%</div><div class="small text-2" style="margin-top:6px">of transformer failures are caused by moisture getting into the oil</div>
+        <div class="stat-src">Source: CEA, via <a href="https://www.mercomindia.com/cea-steps-in-as-distribution-transformer-failures-hit-1-3-million-a-year" target="_blank" rel="noopener">Mercom India</a> (Nov 2025)</div></div>
+      <div class="card"><div class="big-stat cyan" data-count="6.4" data-dec="1" data-suffix="%">6.4%</div><div class="small text-2" style="margin-top:6px">national average distribution-transformer failure rate (FY 2023-24)</div>
+        <div class="stat-src">Source: REC Consumer Service Rating of DISCOMs, via <a href="https://powerline.net.in/2025/04/04/discom-performance-mops-annual-stocktake-of-distribution-segment-health/" target="_blank" rel="noopener">Power Line</a></div></div>
+      <div class="card"><div class="big-stat green" data-count="334" data-suffix=" million">334 million</div><div class="small text-2" style="margin-top:6px">consumers served by the 66 DISCOMs rated, all depending on these transformers</div>
+        <div class="stat-src">Source: REC CSRD FY 2023-24, via <a href="https://powerline.net.in/2025/04/04/discom-performance-mops-annual-stocktake-of-distribution-segment-health/" target="_blank" rel="noopener">Power Line</a></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ charts -->
+  <section class="grid grid-3">
+    <div class="card span-2">
+      <div class="spread" style="align-items:flex-start">
+        <div><h2>Distribution-transformer failure rate: India vs. Odisha vs. best utilities</h2>
+          <p class="small muted" style="margin:6px 0 16px">Percent of transformers that fail in a year. Hover a bar for its source. The best utilities stay under 1%, which shows that monitoring and timely maintenance work.</p></div>
+      </div>
+      <div class="hbar-chart" id="fail-chart" role="img" aria-label="Bar chart of distribution transformer failure rates"></div>
+      <div class="legend">
+        <span><i style="background:var(--muted)"></i>National / historical reference</span>
+        <span><i style="background:var(--amber)"></i>Odisha</span>
+        <span><i style="background:var(--accent)"></i>Best-performing utilities</span>
+      </div>
+      <p class="tiny dim" style="margin:12px 0 0">Figures come from different reports and years (shown under each label). A complete, verified state-by-state table is not published openly, so only sourced values are shown.</p>
+    </div>
+    <div class="card">
+      <h2>Why transformers fail</h2>
+      <p class="small muted" style="margin:6px 0 16px">Share of failures caused by moisture ingress, per CEA.</p>
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 120 120" role="img" aria-label="90 percent moisture ingress, 10 percent other causes">
+          <circle cx="60" cy="60" r="46" fill="none" style="stroke:var(--surface-3)" stroke-width="18"/>
+          <circle cx="60" cy="60" r="46" fill="none" style="stroke:var(--amber)" stroke-width="18" stroke-dasharray="260.1 289" transform="rotate(-90 60 60)"/>
+          <text x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" style="fill:var(--text)">90%</text>
+          <text x="60" y="75" text-anchor="middle" font-size="9" style="fill:var(--muted)">moisture</text>
+        </svg>
+        <div class="small">
+          <div class="row" style="gap:8px"><i style="width:12px;height:12px;border-radius:3px;background:var(--amber);display:inline-block"></i><b>90%</b> moisture in oil</div>
+          <div class="row" style="gap:8px;margin-top:6px"><i style="width:12px;height:12px;border-radius:3px;background:var(--surface-3);display:inline-block"></i><b>10%</b> other (overload, lightning, oil loss…)</div>
+        </div>
+      </div>
+      <div class="warn-box" style="margin-top:16px">Bidyut Rakshak watches <b>moisture, oil temperature and load</b> directly, so the most common cause is caught early.</div>
+      <div class="stat-src">Source: <a href="https://www.mercomindia.com/cea-steps-in-as-distribution-transformer-failures-hit-1-3-million-a-year" target="_blank" rel="noopener">Mercom India / CEA</a></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ impact on people -->
+  <section>
+    <div class="section-title"><span class="eyebrow">Why it matters</span><h2>What one burnt transformer means for people</h2></div>
+    <div class="grid grid-3">
+      <div class="card impact"><span class="ic">🏠</span><div><h3>A whole village goes dark</h3>
+        <p>One distribution transformer feeds an entire hamlet or market. When it burns, every home, shop and street light on it loses power together.</p></div></div>
+      <div class="card impact"><span class="ic">🌾</span><div><h3>Farmers lose irrigation</h3>
+        <p>In Kharif and Rabi seasons, pump loads overload transformers. A failure stops irrigation at the exact time crops need water.</p></div></div>
+      <div class="card impact"><span class="ic">🏥</span><div><h3>Health, water and schools stop</h3>
+        <p>Primary health centres, drinking-water pumps, cold storage, schools and mobile charging all depend on the same supply.</p></div></div>
+      <div class="card impact"><span class="ic">⏱️</span><div><h3>Repairs are slow in rural areas</h3>
+        <p>Only a few DISCOMs (including TPWODL in Odisha) replace failed transformers within 24 h in cities. In rural areas, only one utility manages it within two days.
+          <span class="stat-src" style="display:block">Source: <a href="https://powerline.net.in/2025/04/04/discom-performance-mops-annual-stocktake-of-distribution-segment-health/" target="_blank" rel="noopener">Power Line, REC CSRD FY24</a></span></p></div></div>
+      <div class="card impact"><span class="ic">🗣️</span><div><h3>Work orders reach linemen late</h3>
+        <p>Fault reports pass through phone calls and paperwork, often in a language the field crew does not read comfortably.</p></div></div>
+      <div class="card impact"><span class="ic">💸</span><div><h3>DISCOMs lose money</h3>
+        <p>Every failure means a replacement or rewinding, crew time, transport and lost revenue: money that preventive maintenance would save.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ how it works -->
+  <section id="how" class="card">
+    <div class="section-title" style="margin-top:0"><span class="eyebrow">Our solution</span><h2>How Bidyut Rakshak works</h2></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <div><div class="big-stat cyan" style="font-size:1.6rem">① Sense</div><p class="small text-2">IoT sensors on the transformer read oil temperature, load, moisture and gases every few seconds.</p></div>
+      <div><div class="big-stat cyan" style="font-size:1.6rem">② Predict</div><p class="small text-2">The risk engine turns readings into a 0–100% failure risk and names the likely fault, with crop-season weighting.</p></div>
+      <div><div class="big-stat cyan" style="font-size:1.6rem">③ Act</div><p class="small text-2">Above 70% risk, the agent creates a work order with tools and spares and picks the nearest lineman.</p></div>
+      <div><div class="big-stat cyan" style="font-size:1.6rem">④ Notify</div><p class="small text-2">The lineman gets the order on Telegram in Odia or Hindi, and replies with a photo of the repair.</p></div>
+      <div><div class="big-stat cyan" style="font-size:1.6rem">⑤ Verify</div><p class="small text-2">A human reviewer checks the photo and approves, rejects or escalates it. The ticket closes and risk drops.</p></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ limitations + sources -->
+  <section class="grid grid-2">
+    <div class="card" style="border-color:color-mix(in srgb, var(--amber) 45%, transparent)">
+      <div class="card-title amber">Honest limitations</div>
+      <ul class="small text-2" style="margin:0;padding-left:18px;line-height:1.7">
+        <li>Sensor readings are simulated in this prototype until field hardware (ESP32 + 4G) is installed.</li>
+        <li>The risk model uses transparent rules today; a trained model can replace it later.</li>
+        <li>Telegram is used for the prototype; WhatsApp and SMS alerts are planned.</li>
+        <li>Every repair is still approved by a human reviewer.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Sources</div>
+      <ol class="sources">
+        <li><a href="https://www.mercomindia.com/cea-steps-in-as-distribution-transformer-failures-hit-1-3-million-a-year" target="_blank" rel="noopener">Mercom India: CEA steps in as distribution transformer failures hit 1.3 million a year (Nov 2025)</a></li>
+        <li><a href="https://powerline.net.in/2025/04/04/discom-performance-mops-annual-stocktake-of-distribution-segment-health/" target="_blank" rel="noopener">Power Line: DISCOM performance, MoP annual stocktake (REC CSRD FY 2023-24)</a></li>
+        <li><a href="https://fincomindia.nic.in/asset/doc/commission-reports/16th-FC/studies/commission/Study%20on%20Power%20sector%20by%20Prayas.pdf" target="_blank" rel="noopener">Prayas study for the 16th Finance Commission: DISCOM financial health (MSEDCL figures)</a></li>
+        <li><a href="https://www.tpsouthernodisha.com/Editor_UploadedDocuments/Content/1ARR_FY_2023-24.pdf" target="_blank" rel="noopener">TPSODL ARR filing FY 2023-24 before OERC</a></li>
+        <li><a href="https://www.orierc.org/Orders/2021/C-40-2021.pdf" target="_blank" rel="noopener">OERC order (Case 40 of 2021), FY 2019-20 baseline</a></li>
+      </ol>
+    </div>
+  </section>
 </main>
-<script type="module" src="js/dashboard.js"></script>
+<script type="module">
+  import { countUp, esc, initShell, reveal } from './js/common.js'
+  initShell('index.html', 'About the project')
+  // Sections fade in on scroll; the headline numbers count up when they appear.
+  reveal('main > section:not(.hero)', (sec) => sec.querySelectorAll('[data-count]').forEach((el) =>
+    countUp(el, Number(el.dataset.count), { decimals: Number(el.dataset.dec || 0), suffix: el.dataset.suffix || '', ms: 1400 })))
+
+  // [label, period/source note, value %, kind] kind: ref = national/historic, hl = Odisha, best = best utilities
+  const DATA = [
+    ['MSEDCL, Maharashtra', 'FY 2006-07 (before reforms) · Prayas / 16th FC', 34, 'ref'],
+    ['India, national average', 'FY 2023-24 · REC CSRD', 6.4, 'ref'],
+    ['Odisha DISCOMs', 'FY 2019-20 · OERC order', 4.0, 'hl'],
+    ['TPSODL, southern Odisha', 'FY 2023-24 · ARR filing to OERC', 3.5, 'hl'],
+    ['MSEDCL, Maharashtra', 'FY 2016-17 (after reforms) · Prayas / 16th FC', 0.87, 'best'],
+    ['BEST, Mumbai', 'FY 2023-24 · REC CSRD', 0.3, 'best'],
+    ['AEML, Mumbai', 'FY 2023-24 · REC CSRD', 0.2, 'best'],
+    ['BRPL, Delhi', 'FY 2023-24 · REC CSRD', 0.1, 'best'],
+  ]
+  const max = Math.max(...DATA.map((d) => d[2]))
+  const chart = document.getElementById('fail-chart')
+  chart.innerHTML = DATA.map(([label, note, v, kind]) => `
+    <div class="hbar ${kind === 'hl' ? 'hl' : kind === 'ref' ? 'ref' : ''}" tabindex="0">
+      <div class="lab">${esc(label)}<small>${esc(note)}</small></div>
+      <div class="track"><div class="fill" style="width:0%" data-w="${(v / max) * 100}"></div></div>
+      <div class="val">${v}%</div>
+      <div class="tip">${esc(label)}: <b>${v}%</b> · ${esc(note)}</div>
+    </div>`).join('')
+  const grow = () => chart.querySelectorAll('.fill').forEach((f, i) => setTimeout(() => (f.style.width = f.dataset.w + '%'), i * 90))
+  new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { grow(); io.disconnect() } }, { threshold: 0.3 }).observe(chart)
+</script>
 </body>
 </html>

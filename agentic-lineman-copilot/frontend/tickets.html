@@ -3,13 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tickets · Agentic Lineman Copilot</title>
+  <title>Tickets · Bidyut Rakshak</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="container stack">
-  <div class="row" style="gap:4px" id="filters"></div>
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Maintenance records</div>
+      <h1>Tickets</h1>
+      <p>Every work order and its current status. Click a ticket to see its photo and history.</p>
+    </div>
+  </div>
+  <div class="row" style="gap:6px" id="filters"></div>
   <div class="card flush" id="table-card">
     <table style="min-width:760px">
       <thead><tr><th>Work order</th><th>Transformer</th><th>Fault</th><th>Priority</th><th>Lineman</th><th>Status</th><th>Updated</th></tr></thead>

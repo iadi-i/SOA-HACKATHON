@@ -8,7 +8,8 @@ export const POLL_MS = 3000
 // If the page is opened from another local server (e.g. VS Code Live Server on :5500),
 // talk to the backend on localhost:8000 instead.
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname)
-const API_BASE = window.API_BASE || (LOCAL && location.port && location.port !== '8000' ? `http://${location.hostname}:8000` : '')
+const STATIC_DEV_PORTS = ['5500', '5501', '5173', '3000', '8080'] // Live Server, Vite, etc. (no backend there)
+const API_BASE = window.API_BASE || (LOCAL && STATIC_DEV_PORTS.includes(location.port) ? `http://${location.hostname}:8000` : '')
 const PIN_KEY = 'reviewer_pin'
 export const getPin = () => sessionStorage.getItem(PIN_KEY)
 export const setPin = (pin) => (pin ? sessionStorage.setItem(PIN_KEY, pin) : sessionStorage.removeItem(PIN_KEY))
@@ -83,7 +84,8 @@ export function badge(v) {
   return `<span class="badge ${BADGE[v] || 'b-slate'}">${esc(label)}</span>`
 }
 
-export const riskColor = (r) => (r >= 70 ? '#ef4444' : r >= 40 ? '#fbbf24' : '#34d399')
+// Colours are CSS variables, so they follow the dark / light theme automatically.
+export const riskColor = (r) => (r >= 70 ? 'var(--red)' : r >= 40 ? 'var(--amber)' : 'var(--green)')
 
 export function riskBar(v) {
   return `<span class="riskbar"><span class="track"><span class="fill" style="display:block;width:${Math.min(100, v)}%;background:${riskColor(v)}"></span></span>
@@ -96,15 +98,15 @@ export function meter(value, label) {
   const rad = (Math.PI * (180 - (v / 100) * 180)) / 180
   const x = (100 + 80 * Math.cos(rad)).toFixed(1)
   const y = (100 - 80 * Math.sin(rad)).toFixed(1)
-  const arc = v > 0.5 ? `<path d="M20 100 A80 80 0 0 1 ${x} ${y}" stroke="${riskColor(v)}" stroke-width="14" fill="none" stroke-linecap="round"/>` : ''
+  const arc = v > 0.5 ? `<path d="M20 100 A80 80 0 0 1 ${x} ${y}" style="stroke:${riskColor(v)}" stroke-width="14" fill="none" stroke-linecap="round"/>` : ''
   return `<svg class="meter" viewBox="0 0 200 120">
-    <path d="M20 100 A80 80 0 0 1 180 100" stroke="#1e3a5f" stroke-width="14" fill="none" stroke-linecap="round"/>${arc}
-    <text x="100" y="92" text-anchor="middle" font-size="30" font-weight="600" fill="${riskColor(v)}">${v.toFixed(0)}%</text>
-    <text x="100" y="114" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(label)}</text></svg>`
+    <path d="M20 100 A80 80 0 0 1 180 100" style="stroke:var(--surface-3)" stroke-width="14" fill="none" stroke-linecap="round"/>${arc}
+    <text x="100" y="92" text-anchor="middle" font-size="30" font-weight="700" style="fill:${riskColor(v)}">${v.toFixed(0)}%</text>
+    <text x="100" y="114" text-anchor="middle" font-size="10" style="fill:var(--muted)">${esc(label)}</text></svg>`
 }
 
 /** Area sparkline (SVG string) with an optional dashed warning line. */
-export function sparkline(values, { warn = null, color = '#22d3ee', id = 's' } = {}) {
+export function sparkline(values, { warn = null, color = 'var(--accent)', id = 's' } = {}) {
   const W = 300, H = 72, P = 4
   if (!values.length) return `<svg viewBox="0 0 ${W} ${H}"></svg>`
   let lo = Math.min(...values), hi = Math.max(...values)
@@ -117,11 +119,11 @@ export function sparkline(values, { warn = null, color = '#22d3ee', id = 's' } =
   const pts = values.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)
   const line = `M${pts.join(' L')}`
   const area = `${line} L${W},${H} L0,${H} Z`
-  const warnLine = warn != null ? `<line x1="0" x2="${W}" y1="${Y(warn).toFixed(1)}" y2="${Y(warn).toFixed(1)}" stroke="#fbbf24" stroke-dasharray="4 4" stroke-opacity=".6"/>` : ''
+  const warnLine = warn != null ? `<line x1="0" x2="${W}" y1="${Y(warn).toFixed(1)}" y2="${Y(warn).toFixed(1)}" style="stroke:var(--amber)" stroke-dasharray="4 4" stroke-opacity=".7" vector-effect="non-scaling-stroke"/>` : ''
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".4"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.35"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs>
     <path d="${area}" fill="url(#g-${id})"/>${warnLine}
-    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+    <path d="${line}" fill="none" style="stroke:${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
 }
 
 // ------------------------------------------------------------------ toasts & lightbox
@@ -144,7 +146,7 @@ export function lightbox(src) {
 /** Hidden file input + button that uploads a photo as if the lineman sent it on Telegram. */
 export function simulatePhotoButton(ticketId, onDone) {
   const wrap = document.createElement('span')
-  wrap.innerHTML = `<input type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn btn-ghost">📤 Simulate photo</button>`
+  wrap.innerHTML = `<input type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn btn-ghost">Upload photo</button>`
   const [input, btn] = wrap.children
   btn.onclick = () => {
     if (!getPin()) return toast('Log in on the Review queue page first (reviewer PIN).', 'warn')
@@ -164,42 +166,87 @@ export function simulatePhotoButton(ticketId, onDone) {
       toast(e.message, 'error')
     } finally {
       btn.disabled = false
-      btn.textContent = '📤 Simulate photo'
+      btn.textContent = 'Upload photo'
     }
   }
   return wrap
 }
 
+// ------------------------------------------------------------------ theme
+// The page's <head> sets data-theme before first paint (no flash); this keeps it in sync.
+const THEME_KEY = 'theme'
+export const getTheme = () => document.documentElement.dataset.theme || 'dark'
+export function setTheme(theme) {
+  document.documentElement.dataset.theme = theme
+  try { localStorage.setItem(THEME_KEY, theme) } catch { /* private mode */ }
+  document.querySelectorAll('.theme-toggle [data-theme-set]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.dataset.themeSet === theme)))
+}
+
 // ------------------------------------------------------------------ header / nav
+const ICON = {
+  overview: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  orders: '<path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="19" r="1.5"/>',
+  review: '<path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  tickets: '<path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21.5 19"/>',
+  system: '<rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="15" width="18" height="6" rx="1.5"/><path d="M12 9v6"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+}
+export const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`
+
 const NAV = [
-  ['index.html', 'Dashboard'], ['pipeline.html', 'Agent pipeline'], ['review.html', 'Review queue'],
-  ['tickets.html', 'Tickets'], ['linemen.html', 'Linemen'], ['architecture.html', 'Architecture'], ['about.html', 'About'],
+  ['', [['index.html', 'About the project', 'about']]],
+  ['Live prototype', [['dashboard.html', 'Dashboard', 'overview'], ['pipeline.html', 'Work orders', 'orders'], ['review.html', 'Photo review', 'review'], ['tickets.html', 'Tickets', 'tickets']]],
+  ['Team & system', [['linemen.html', 'Field team', 'team'], ['architecture.html', 'System', 'system']]],
 ]
+const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([href, label]) => [href, label])))
 export let latestStats = null
 const statsListeners = []
 export const onStats = (fn) => statsListeners.push(fn)
 
-/** Render the shared header and start the global pollers (status bar + new-photo toasts). */
-export function initShell(active) {
-  const header = document.createElement('header')
-  header.className = 'topbar'
-  header.innerHTML = `
-    <div class="topbar-inner">
-      <a class="brand" href="index.html"><span class="brand-icon">⚡</span>
-        <span><div class="brand-title">Agentic Lineman Copilot</div><div class="brand-sub">TX-ELE-01 · Odisha DISCOM control room</div></span></a>
-      <button class="btn btn-ghost menu-btn" aria-label="Menu">☰</button>
-      <nav class="nav">${NAV.map(([href, label]) =>
-        `<a href="${href}" class="${href === active ? 'active' : ''}">${label}${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}</nav>
-    </div>
-    <div class="statusbar"><div class="statusbar-inner" id="statusbar"><span class="dim">Connecting…</span></div></div>`
-  document.body.prepend(header)
-  $('.menu-btn', header).onclick = () => $('.nav', header).classList.toggle('open')
+/** Build the sidebar + top bar around the page's <main>, and start the global pollers (status + new-photo toasts). */
+export function initShell(active, title) {
+  const main = document.querySelector('main')
+  const app = Object.assign(document.createElement('div'), { className: 'app' })
+  app.innerHTML = `
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true">⚡</span>
+        <span><div class="brand-title">Bidyut Rakshak</div><div class="brand-sub">Predict. Prevent. Power on.</div></span></a>
+      <nav class="nav" aria-label="Main">${NAV.map(([group, items]) => `${group ? `<div class="nav-label">${group}</div>` : ''}${items.map(([href, label, ic]) =>
+        `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>
+      <div class="sidebar-foot"><div class="status-list" id="statusbar"><span class="st">Connecting…</span></div></div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <div class="app-main">
+      <header class="topbar">
+        <button class="btn btn-ghost icon-btn menu-btn" aria-label="Open menu">${icon('menu')}</button>
+        <div><div class="topbar-crumb">Bidyut Rakshak</div><div class="topbar-title">${esc(title || TITLES[active] || 'Transformer')}</div></div>
+        <div class="topbar-actions">
+          <div class="theme-toggle" role="group" aria-label="Colour theme">
+            <button type="button" data-theme-set="dark" aria-pressed="false" title="Dark theme">${icon('moon')}<span>Dark</span></button>
+            <button type="button" data-theme-set="light" aria-pressed="false" title="Light theme">${icon('sun')}<span>Light</span></button>
+          </div>
+        </div>
+      </header>
+    </div>`
+  document.body.prepend(app)
+  if (main) $('.app-main', app).append(main)
+
+  setTheme(getTheme())
+  app.querySelectorAll('[data-theme-set]').forEach((b) => (b.onclick = () => setTheme(b.dataset.themeSet)))
+  const closeNav = () => document.body.classList.remove('nav-open')
+  $('.menu-btn', app).onclick = () => document.body.classList.add('nav-open')
+  $('#scrim', app).onclick = closeNav
 
   poll(async () => {
     latestStats = await api.stats()
     renderStatus(latestStats)
     statsListeners.forEach((fn) => fn(latestStats))
-  }, POLL_MS, () => { $('#statusbar').innerHTML = '<span class="red">● Backend unreachable</span>' })
+  }, POLL_MS, () => { $('#statusbar').innerHTML = '<span class="st bad">Backend unreachable</span>' })
 
   // Toast whenever a new photo lands in the review queue, on any page.
   let seen = null
@@ -218,8 +265,41 @@ export function initShell(active) {
 function renderStatus(s) {
   const tg = s.telegram
   const tgHtml = tg.enabled
-    ? `<span class="${tg.running && !tg.last_error ? 'green' : 'amber'}">● Telegram ${tg.bot_username ? '@' + esc(tg.bot_username) : ''} ${tg.running ? 'polling' : 'starting'}${tg.last_error ? ' (' + esc(tg.last_error) + ')' : ''}</span>`
-    : '<span class="amber">● Telegram disabled (no TELEGRAM_BOT_TOKEN) — use "Simulate photo"</span>'
-  $('#statusbar').innerHTML = `<span class="green">● Backend live</span>${tgHtml}
-    <span>DB: ${esc(s.storage.database)} · Photos: ${esc(s.storage.photos)}</span><span>Linemen linked: ${s.linemen_linked}/3</span>`
+    ? `<span class="st ${tg.running && !tg.last_error ? 'ok' : 'warn'}">Telegram ${tg.bot_username ? '@' + esc(tg.bot_username) : ''} ${tg.running ? '' : '(starting)'}${tg.last_error ? ' (' + esc(tg.last_error) + ')' : ''}</span>`
+    : '<span class="st warn">Telegram off · use photo upload</span>'
+  $('#statusbar').innerHTML = `<span class="st ok">Backend live</span>${tgHtml}
+    <span class="st ok">${esc(s.storage.database)}</span><span class="st ${s.linemen_linked ? 'ok' : 'warn'}">Linemen linked: ${s.linemen_linked}/3</span>`
+}
+
+// ------------------------------------------------------------------ motion helpers
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Animate a number in `el` from its current value to `to` (keeps decimals / suffix). */
+export function countUp(el, to, { decimals = 0, suffix = '', ms = 900 } = {}) {
+  if (!el) return
+  const from = Number(el.dataset.v ?? 0)
+  el.dataset.v = to
+  const fmt = (v) => `${Number(v).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`
+  if (REDUCED || from === to) { el.textContent = fmt(to); return }
+  const t0 = performance.now()
+  const tick = (now) => {
+    const p = Math.min(1, (now - t0) / ms)
+    const eased = 1 - Math.pow(1 - p, 3)
+    el.textContent = fmt(from + (to - from) * eased)
+    if (p < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+/** Fade sections in as they scroll into view; `onShow(el)` runs once per element. */
+export function reveal(selector, onShow) {
+  const els = [...document.querySelectorAll(selector)]
+  if (REDUCED || !('IntersectionObserver' in window)) { els.forEach((el) => { el.classList.add('in'); onShow?.(el) }); return }
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return
+    e.target.classList.add('in')
+    onShow?.(e.target)
+    io.unobserve(e.target)
+  }), { threshold: 0.15 })
+  els.forEach((el) => { el.classList.add('reveal'); io.observe(el) })
 }

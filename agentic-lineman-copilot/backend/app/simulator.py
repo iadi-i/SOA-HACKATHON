@@ -42,11 +42,52 @@ HISTORY: dict[str, deque] = {}       # tx_id -> recent readings for charts
 _manual_ids: set[str] = set()        # transformers fed by real data (not simulated)
 _stop = threading.Event()
 
+# ---------------------------------------------------------------------------
+# Random "stress episodes": every so often a random transformer anywhere in the
+# fleet drifts into the Watch band (peak load, hot spell or moisture creeping in)
+# for a minute or two, then recovers. The targets are tuned to stay BELOW the
+# risk trigger, so these episodes never create tickets or Telegram messages on
+# their own; real critical faults still come from inject-fault (or real sensors).
+# ---------------------------------------------------------------------------
+STRESS: dict[str, dict] = {}         # tx_id -> {"kind", "targets", "until"}
+STRESS_START_CHANCE = 0.25           # chance per tick to start a new episode (if below the cap)
+STRESS_SECONDS = (40, 150)
+
+
+def _stress_targets(kind: str, base: dict, kva: float) -> dict:
+    rated = risk.rated_current(kva)
+    if kind == "peak_load":      # evening / irrigation peak: load ~98-106 % of rated, oil warms up
+        return {"load_current": rated * random.uniform(0.98, 1.06), "oil_temp": random.uniform(74, 80)}
+    if kind == "hot_spell":      # hot afternoon, oil runs warm at high-but-normal load
+        return {"oil_temp": random.uniform(80, 87), "load_current": rated * random.uniform(0.85, 0.92)}
+    # moisture creeping in through a saturated breather
+    return {"h2": random.uniform(150, 175), "moisture_ppm": random.uniform(28, 34), "oil_temp": base["oil_temp"] + 5}
+
+
+def _update_stress(txs: list[dict]) -> None:
+    now = time.time()
+    for tid in [t for t, s in STRESS.items() if s["until"] <= now]:
+        del STRESS[tid]
+    cap = max(2, len(txs) // 10)
+    if len(STRESS) >= cap or random.random() > STRESS_START_CHANCE:
+        return
+    eligible = [t for t in txs if t["id"] not in STRESS and t["id"] not in _manual_ids
+                and not t["active_fault"] and (t["risk_score"] or 0) < 40]
+    if not eligible:
+        return
+    tx = random.choice(eligible)
+    base = BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS}
+    kind = random.choice(("peak_load", "hot_spell", "moisture_creep"))
+    STRESS[tx["id"]] = {"kind": kind, "targets": _stress_targets(kind, base, tx["capacity_kva"]),
+                        "until": now + random.uniform(*STRESS_SECONDS)}
+
 
 def _target(tx: dict) -> dict:
     base = dict(BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS})
     if tx["active_fault"] in FAULT_TARGETS:
         base.update(FAULT_TARGETS[tx["active_fault"]](base, tx["capacity_kva"]))
+    elif tx["id"] in STRESS:
+        base.update(STRESS[tx["id"]]["targets"])
     return base
 
 
@@ -93,6 +134,7 @@ def inject_fault(tx_id: str, fault: str) -> None:
 def reset(tx_id: str) -> None:
     """Return a transformer to healthy readings immediately."""
     db.update_row("transformers", "id", tx_id, {"active_fault": None})
+    STRESS.pop(tx_id, None)
     base = BASELINES.get(tx_id)
     if base:
         ingest_reading(tx_id, dict(base))
@@ -106,7 +148,9 @@ def _loop() -> None:
     log.info("Sensor simulator started (every %.1fs)", SIM_INTERVAL_SECONDS)
     while not _stop.is_set():
         try:
-            for tx in db.query_all("SELECT * FROM transformers"):
+            txs = db.query_all("SELECT * FROM transformers")
+            _update_stress(txs)
+            for tx in txs:
                 if tx["id"] not in _manual_ids:
                     ingest_reading(tx["id"], _step(tx), tx)
         except Exception:  # never let the simulator die

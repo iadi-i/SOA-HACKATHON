@@ -60,9 +60,8 @@ async function renderDrawer(id, force = false) {
       </dl>
       <div><div class="label-small">Tools & spares</div><div class="small">${t.tools_and_spares.map(esc).join(' · ')}</div></div>
       <div id="drawer-photo"></div>
-      ${t.ai_suggestion ? `<div class="small">AI pre-check: <b>${esc(t.ai_suggestion.label)}</b> (${Math.round(t.ai_suggestion.confidence * 100)}%)</div>` : ''}
       ${t.reviewer_note ? `<div class="small">Reviewer note: "${esc(t.reviewer_note)}"</div>` : ''}
-      <div class="small" style="background:var(--bg);border-radius:8px;padding:12px;color:#cbd5e1">${esc(t.message_text)}</div>
+      <div class="small msg-box">${esc(t.message_text)}</div>
       <div><div class="label-small" style="margin-bottom:8px">History</div>
         <ol class="timeline">${t.history.map((h) => `<li><div>${esc(h.event.replace('status:', '→ '))} ${h.detail ? `<span class="muted">· ${esc(h.detail)}</span>` : ''}</div>
           <div class="tiny dim">${fmtTime(h.created_at)}</div></li>`).join('')}</ol></div>

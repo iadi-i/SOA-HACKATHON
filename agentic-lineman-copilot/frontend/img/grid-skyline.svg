@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" fill="none" stroke="#8796ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Bidyut Rakshak background: transmission pylons, a pole-mounted distribution transformer and village huts -->
+  <!-- ground -->
+  <path d="M0 252 H1200" stroke-width="1.5"/>
+  <!-- pylon 1 -->
+  <g>
+    <path d="M110 252 L140 60 L170 252"/>
+    <path d="M118 200 H162 M124 160 H156 M130 120 H150"/>
+    <path d="M118 200 L156 160 M162 200 L124 160 M124 160 L150 120 M156 160 L130 120"/>
+    <path d="M100 82 H180 M108 104 H172"/>
+    <path d="M140 60 L134 82 M140 60 L146 82"/>
+  </g>
+  <!-- pylon 2 -->
+  <g>
+    <path d="M520 252 L550 52 L580 252"/>
+    <path d="M528 200 H572 M534 158 H566 M540 116 H560"/>
+    <path d="M528 200 L566 158 M572 200 L534 158 M534 158 L560 116 M566 158 L540 116"/>
+    <path d="M510 74 H590 M518 96 H582"/>
+  </g>
+  <!-- pylon 3 -->
+  <g>
+    <path d="M960 252 L990 64 L1020 252"/>
+    <path d="M968 200 H1012 M974 162 H1006 M980 122 H1000"/>
+    <path d="M968 200 L1006 162 M1012 200 L974 162 M974 162 L1000 122 M1006 162 L980 122"/>
+    <path d="M950 86 H1030 M958 108 H1022"/>
+  </g>
+  <!-- sagging conductors between pylons -->
+  <path d="M180 82 Q345 130 510 74 M172 104 Q345 150 518 96 M590 74 Q770 135 950 86 M582 96 Q770 155 958 108" stroke-width="1.2"/>
+  <path d="M-10 92 Q50 110 100 82 M1030 86 Q1120 118 1210 90" stroke-width="1.2"/>
+  <!-- pole-mounted distribution transformer -->
+  <g>
+    <path d="M330 252 V150 M372 252 V150"/>
+    <path d="M318 150 H384"/>
+    <rect x="334" y="182" width="34" height="40" rx="4"/>
+    <path d="M326 222 H376"/>
+    <path d="M340 182 V172 M351 182 V170 M362 182 V172"/>
+    <path d="M340 190 V214 M362 190 V214" stroke-width="1"/>
+    <circle cx="372" cy="198" r="3"/>
+  </g>
+  <!-- service drop from transformer to huts -->
+  <path d="M372 172 Q420 200 452 196 M372 176 Q440 214 470 208" stroke-width="1"/>
+  <!-- village huts -->
+  <path d="M432 252 V212 L452 196 L472 212 V252 M444 252 V232 H458 V252"/>
+  <path d="M470 252 V220 L488 206 L506 220 V252"/>
+  <path d="M760 252 V214 L782 196 L804 214 V252 M774 252 V234 H788 V252"/>
+  <path d="M806 252 V222 L822 210 L838 222 V252"/>
+  <!-- second distribution pole -->
+  <g>
+    <path d="M700 252 V160 M688 160 H712"/>
+    <rect x="690" y="186" width="20" height="28" rx="3"/>
+  </g>
+  <path d="M700 160 Q735 190 782 196" stroke-width="1"/>
+  <!-- trees / fields -->
+  <path d="M250 252 V226 M250 226 C236 226 234 206 250 200 C266 206 264 226 250 226" stroke-width="1.5"/>
+  <path d="M640 252 V230 M640 230 C628 230 626 212 640 207 C654 212 652 230 640 230" stroke-width="1.5"/>
+  <path d="M880 252 V224 M880 224 C864 224 862 202 880 196 C898 202 896 224 880 224" stroke-width="1.5"/>
+  <path d="M1090 252 V230 M1090 230 C1078 230 1076 212 1090 207 C1104 212 1102 230 1090 230" stroke-width="1.5"/>
+  <path d="M20 252 C60 240 90 244 120 252 M1120 252 C1150 242 1180 244 1210 252" stroke-width="1"/>
+</svg>

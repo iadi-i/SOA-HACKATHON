@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Review queue · Agentic Lineman Copilot</title>
+  <title>Photo review · Bidyut Rakshak</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="container">
   <!-- PIN login -->
   <form class="card pin-box stack hidden" id="login">
-    <div style="font-size:2.4rem">🔐</div>
+    <div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
     <div><div class="white" style="font-size:1.1rem;font-weight:600">Reviewer login</div>
       <div class="small muted">Only a human reviewer can approve repairs. Enter your PIN.</div></div>
     <input class="input pin-input" type="password" id="pin" maxlength="64" autocomplete="current-password" autofocus>
@@ -23,14 +25,14 @@
   <!-- Queue -->
   <div class="stack hidden" id="queue-view">
     <div class="spread">
-      <div><h1>Review queue</h1><p class="small muted" style="margin:4px 0 0">Repair photos from linemen. A human makes every final decision. Updates every 3 s.</p></div>
+      <div><div class="eyebrow">Human approval</div><h1>Review queue</h1><p class="small muted" style="margin:6px 0 0">Repair photos from linemen. A human makes every final decision. Updates every 3 s.</p></div>
       <button class="btn btn-ghost" id="lock">Lock</button>
     </div>
     <div id="pending" class="stack"><div class="dim" id="pending-loading">Loading…</div></div>
     <div class="card hidden" id="waiting-card">
       <div class="card-title">Waiting for lineman's photo</div>
       <div id="waiting"></div>
-      <p class="tiny dim" style="margin-bottom:0">"Simulate photo" is a demo fallback for when Telegram is unavailable.</p>
+      <p class="tiny dim" style="margin-bottom:0">Use “Upload photo” if the field team cannot send the image through Telegram.</p>
     </div>
   </div>
 </main>

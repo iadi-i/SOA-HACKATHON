@@ -3,15 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Architecture · Agentic Lineman Copilot</title>
+  <title>System · Bidyut Rakshak</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="container stack">
   <div>
+    <div class="eyebrow">How it fits together</div>
     <h1>System architecture</h1>
-    <p class="small muted">Six layers, from the transformer tank to ticket closure. Each layer has a clean API boundary so real sensors, a trained model and a vision model can be plugged in.</p>
+    <p class="small muted">Six operational layers, from the transformer tank to work-order closure. Each layer has a clear integration boundary for field sensors and maintenance systems.</p>
   </div>
   <div id="layers"></div>
   <p class="small muted" style="text-align:center"><span class="cyan">↺</span> Rejected photo → lineman retakes (layer 5) · Escalated → engineer · Approved → fault cleared, risk drops (layer 1)</p>
@@ -20,17 +23,17 @@
   import { initShell } from './js/common.js'
   initShell('architecture.html')
   const LAYERS = [
-    ['IoT sensing', '#7dd3fc', ['Oil temperature (PT100)', 'Load current (CT)', 'DGA gas sensor: H₂, CH₄, C₂H₄, C₂H₂', 'Moisture in oil', 'Partial-discharge (UHF/TEV)'], 'Simulated by backend/app/simulator.py'],
-    ['Ingestion & backend', '#22d3ee', ['FastAPI REST API', 'Supabase Postgres', 'Supabase Storage (photos)', 'POST /api/transformers/{id}/readings'], 'LoRa/NB-IoT gateway → HTTPS / MQTT bridge'],
-    ['ML predictive layer', '#a78bfa', ['Risk score 0–100', 'Likely fault (DGA rules)', '30-day failure probability', 'Plain-language reasons'], 'Rules today (risk.py) → trained model drop-in'],
-    ['Agentic orchestration', '#fbbf24', ['Risk Agent', 'Planner Agent (risk · consumers · distance · crop season)', 'Work-Order Agent', 'Messaging Agent', 'Verification Agent'], 'Rule-based; LLM hook in agents.py'],
-    ['Field execution via Telegram', '#34d399', ['Odia / Hindi instructions + voice', 'Lineman presses Start to link', 'Repair photo upload', 'AI pre-check (vision stub)'], 'Telegram Bot API, long polling'],
-    ['DISCOM integration', '#f87171', ['Human review: approve / reject / escalate', 'Ticket closure & retake loop', 'Engineer escalation', 'Export to DISCOM ERP / OMS'], 'Review queue + REST for ERP sync'],
+    ['IoT sensing', 'var(--sky)', ['Oil temperature (PT100)', 'Load current (CT)', 'DGA gas sensor: H₂, CH₄, C₂H₄, C₂H₂', 'Moisture in oil', 'Partial-discharge (UHF/TEV)'], 'Simulated by backend/app/simulator.py'],
+    ['Ingestion & backend', 'var(--accent)', ['FastAPI REST API', 'Supabase Postgres', 'Supabase Storage (photos)', 'POST /api/transformers/{id}/readings'], 'LoRa/NB-IoT gateway → HTTPS / MQTT bridge'],
+    ['ML predictive layer', 'var(--pink)', ['Risk score 0–100', 'Likely fault (DGA rules)', '30-day failure probability', 'Plain-language reasons'], 'Rules today (risk.py) → trained model drop-in'],
+    ['Maintenance coordination', 'var(--amber)', ['Risk assessment', 'Maintenance priority', 'Work-order generation', 'Field notification', 'Repair verification'], 'Deterministic rules with integration hooks'],
+    ['Field execution via Telegram', 'var(--green)', ['Odia / Hindi instructions', 'Field team connection', 'Repair photo upload', 'Human review'], 'Telegram Bot API, long polling'],
+    ['DISCOM integration', 'var(--red)', ['Human review: approve / reject / escalate', 'Ticket closure & retake loop', 'Engineer escalation', 'Export to DISCOM ERP / OMS'], 'Review queue + REST for ERP sync'],
   ]
   document.getElementById('layers').innerHTML = LAYERS.map(([title, color, items, tag], i) => `
     <div class="card layer" style="border-left-color:${color}">
       <div class="row"><span class="layer-num" style="border-color:${color};color:${color}">${i + 1}</span>
-        <span style="font-size:1.1rem;font-weight:600;color:${color}">${title}</span><span class="tag">${tag}</span></div>
+        <span style="font-size:1.1rem;font-weight:650;color:${color}">${title}</span><span class="tag">${tag}</span></div>
       <div style="margin-top:12px">${items.map((it) => `<span class="chip">${it}</span>`).join('')}</div>
     </div>
     ${i < LAYERS.length - 1 ? '<svg class="down-arrow" width="24" height="34" viewBox="0 0 24 34" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="26" stroke="currentColor" stroke-width="2"/><path d="M5 22 L12 31 L19 22" fill="none" stroke="currentColor" stroke-width="2"/></svg>' : ''}`).join('')

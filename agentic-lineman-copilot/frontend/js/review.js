@@ -2,7 +2,6 @@ import { $, api, badge, esc, fmtTime, getPin, initShell, lightbox, photoUrl, pol
 
 initShell('review.html')
 
-const AI_TONE = { 'looks fixed': 'green', unclear: 'amber', 'problem visible': 'red' }
 const cards = new Map() // ticket id -> card element (kept so a half-typed note isn't wiped by polling)
 let waitingSig = ''
 let stopPoll = null
@@ -39,7 +38,6 @@ $('#lock').onclick = () => { setPin(null); showLogin() }
 function reviewCard(t) {
   const el = document.createElement('div')
   el.className = 'card review-card fade-in'
-  const ai = t.ai_suggestion
   const src = photoUrl(t.photo_url)
   el.innerHTML = `
     <button class="photo-btn" type="button"><img src="${esc(src)}" alt="Repair photo for ${esc(t.wo_number)}"><span class="hint">🔍 Click to zoom</span></button>
@@ -48,12 +46,7 @@ function reviewCard(t) {
       <div><div class="mono cyan">${esc(t.transformer_id)} · <span style="font-family:inherit;color:var(--text)">${esc(t.transformer?.village)}</span></div>
         <div class="small muted">Lineman: ${esc(t.lineman?.name)} · photo at ${fmtTime(t.updated_at)}</div></div>
       <div><div class="label-small">Likely fault</div><div class="amber">${esc(t.likely_fault)}</div></div>
-      <div><div class="label-small">Tools / spares required</div><div class="small" style="color:#cbd5e1">${t.tools_and_spares.map(esc).join(' · ')}</div></div>
-      ${ai ? `<div class="ai-box">
-        <div class="spread tiny dim"><span>AI pre-check (suggestion only)</span><span>${esc(ai.model)}</span></div>
-        <div class="row" style="margin-top:4px;gap:8px"><span class="${AI_TONE[ai.label] || ''}" style="font-weight:500">${esc(ai.label)}</span>
-          <div class="conf"><div style="width:${ai.confidence * 100}%"></div></div><span class="mono small">${Math.round(ai.confidence * 100)}%</span></div>
-      </div>` : ''}
+      <div><div class="label-small">Tools / spares required</div><div class="small" style="color:var(--text-2)">${t.tools_and_spares.map(esc).join(' · ')}</div></div>
       <textarea class="input" rows="2" maxlength="500" placeholder="Note to lineman (sent on Reject / Escalate)"></textarea>
       <div class="actions-3" style="margin-top:auto">
         <button class="btn btn-green" data-d="approve">✓ Approve</button>
@@ -112,7 +105,7 @@ async function refresh() {
     waiting.forEach((t) => {
       const row = document.createElement('div')
       row.className = 'row small'
-      row.style.cssText = 'padding:8px 0;border-top:1px solid rgba(30,58,95,.5)'
+      row.classList.add('wait-row')
       row.innerHTML = `<span class="mono">${esc(t.wo_number)}</span><span class="mono cyan">${esc(t.transformer_id)}</span>
         <span class="muted">${esc(t.transformer?.village)} · ${esc(t.lineman?.name)}</span>${badge(t.status)}
         ${t.reviewer_note ? `<span class="tiny orange">"${esc(t.reviewer_note)}"</span>` : ''}<span style="margin-left:auto"></span>`

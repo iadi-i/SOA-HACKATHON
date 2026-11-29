@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Bidyut Rakshak</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container stack">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Operations overview</div>
+      <h1>Distribution transformer health</h1>
+      <p>Khordha / Bhubaneswar distribution circle. Click any transformer to see its readings and test faults.</p>
+    </div>
+    <a class="btn btn-primary" href="review.html">Open photo review →</a>
+  </div>
+  <div class="grid grid-4">
+    <div class="card stat"><span class="stat-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+      <div><div class="stat-label">Monitored</div><div class="stat-value cyan" id="s-monitored">–</div><div class="tiny dim">transformers online</div></div></div>
+    <div class="card stat"><span class="stat-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg></span>
+      <div><div class="stat-label">Critical</div><div class="stat-value red" id="s-critical">–</div><div class="tiny dim" id="s-watch"></div></div></div>
+    <div class="card stat"><span class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg></span>
+      <div><div class="stat-label">Open tickets</div><div class="stat-value amber" id="s-open">–</div><div class="tiny dim" id="s-pending"></div></div></div>
+    <div class="card stat"><span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>
+      <div><div class="stat-label">Closed today</div><div class="stat-value green" id="s-closed">–</div><div class="tiny dim">repairs approved</div></div></div>
+  </div>
+  <div class="card flush">
+    <div class="spread" style="padding:18px 20px 14px">
+      <div><h2>Distribution transformers</h2><div class="tiny dim" style="margin-top:3px">Click a row to open the transformer</div></div>
+      <div class="tiny muted"><span class="live-dot"></span>Live sensor feed</div>
+    </div>
+    <table style="min-width:820px">
+      <thead><tr><th>ID</th><th>Village</th><th>Capacity</th><th>Consumers</th><th>Oil temp</th><th>Current</th><th>Risk</th><th>Likely fault</th><th>Status</th></tr></thead>
+      <tbody id="tx-body"><tr><td colspan="9" class="dim" style="text-align:center;padding:24px">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="tiny dim">Select a transformer to review readings, fault indicators and available actions.</p>
+</main>
+<script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

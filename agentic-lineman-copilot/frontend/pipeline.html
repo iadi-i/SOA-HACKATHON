@@ -3,30 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agent pipeline · Agentic Lineman Copilot</title>
+  <title>Work orders · Bidyut Rakshak</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="container stack">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Automated maintenance</div>
+      <h1>Work orders</h1>
+      <p>Follow each fault from detection to the lineman's phone, step by step.</p>
+    </div>
+  </div>
   <div class="card">
     <div class="spread" style="margin-bottom:16px">
-      <div class="card-title" style="margin:0">Agent pipeline <span class="mono dim" id="run-label" style="text-transform:none"></span></div>
+      <div class="card-title" style="margin:0">Work order progress <span class="mono dim" id="run-label" style="text-transform:none"></span></div>
       <span class="small green" id="closed-label"></span>
     </div>
     <div class="flow" id="flow"></div>
-    <p class="small muted" id="no-run" style="margin-bottom:0">No pipeline run yet. Inject a fault on a transformer. When risk crosses 70 the agents start.</p>
+    <p class="small muted" id="no-run" style="margin-bottom:0">No work order is currently in progress.</p>
   </div>
 
   <div class="grid grid-3">
     <div class="span-2 stack" style="min-width:0">
       <div id="workorder"></div>
       <div class="card">
-        <div class="card-title">Ranked maintenance queue (Planner Agent)</div>
+        <div class="card-title">Ranked maintenance queue</div>
         <div id="queue"></div>
       </div>
       <div class="card">
-        <div class="card-title">Live agent log</div>
+        <div class="card-title">Processing history</div>
         <div class="log" id="log"></div>
       </div>
     </div>

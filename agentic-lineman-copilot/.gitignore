@@ -1,0 +1,16 @@
+# secrets
+.env
+backend/.env
+
+# runtime data (photos from linemen stay out of version control)
+backend/photos/
+backend/*.db
+backend/*.db-*
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# misc
+*.zip

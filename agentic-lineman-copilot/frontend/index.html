@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Agentic Lineman Copilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container stack">
+  <div class="grid grid-4">
+    <div class="card"><div class="stat-label">Monitored transformers</div><div class="stat-value cyan" id="s-monitored">–</div></div>
+    <div class="card"><div class="stat-label">Critical</div><div class="stat-value red" id="s-critical">–</div><div class="tiny dim" id="s-watch"></div></div>
+    <div class="card"><div class="stat-label">Open tickets</div><div class="stat-value amber" id="s-open">–</div><div class="tiny dim" id="s-pending"></div></div>
+    <div class="card"><div class="stat-label">Closed today</div><div class="stat-value green" id="s-closed">–</div></div>
+  </div>
+  <div class="card flush">
+    <div class="spread" style="padding:16px 16px 0">
+      <div class="card-title" style="margin:0">Distribution transformers · Khordha / Bhubaneswar circle</div>
+      <div class="tiny dim">Live · simulated sensors update every 2 s</div>
+    </div>
+    <table style="min-width:820px;margin-top:8px">
+      <thead><tr><th>ID</th><th>Village</th><th>Capacity</th><th>Consumers</th><th>Oil temp</th><th>Current</th><th>Risk</th><th>Likely fault</th><th>Status</th></tr></thead>
+      <tbody id="tx-body"><tr><td colspan="9" class="dim" style="text-align:center;padding:24px">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="tiny dim">Tip: open a transformer and inject a fault to start the demo. When risk crosses 70 % the agents run automatically.</p>
+</main>
+<script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

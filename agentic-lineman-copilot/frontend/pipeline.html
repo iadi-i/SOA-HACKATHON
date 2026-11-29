@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent pipeline · Agentic Lineman Copilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container stack">
+  <div class="card">
+    <div class="spread" style="margin-bottom:16px">
+      <div class="card-title" style="margin:0">Agent pipeline <span class="mono dim" id="run-label" style="text-transform:none"></span></div>
+      <span class="small green" id="closed-label"></span>
+    </div>
+    <div class="flow" id="flow"></div>
+    <p class="small muted" id="no-run" style="margin-bottom:0">No pipeline run yet. Inject a fault on a transformer. When risk crosses 70 the agents start.</p>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="span-2 stack" style="min-width:0">
+      <div id="workorder"></div>
+      <div class="card">
+        <div class="card-title">Ranked maintenance queue (Planner Agent)</div>
+        <div id="queue"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Live agent log</div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+    <div id="phone"><div class="empty">The lineman's message will appear here.</div></div>
+  </div>
+</main>
+<script type="module" src="js/pipeline.js"></script>
+</body>
+</html>

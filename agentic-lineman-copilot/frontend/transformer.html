@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transformer · Agentic Lineman Copilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container stack" id="main">
+  <div class="row">
+    <a href="index.html" class="small muted">← Dashboard</a>
+    <h1 id="title">Loading…</h1>
+    <span id="status-badge"></span>
+    <span id="fault-tag"></span>
+  </div>
+  <div class="small muted" id="subtitle"></div>
+
+  <div class="grid grid-3">
+    <div class="card" style="display:flex;flex-direction:column;align-items:center">
+      <div class="card-title" style="align-self:flex-start">30-day failure probability</div>
+      <div id="meter"></div>
+      <div id="riskbar" style="margin-top:8px"></div>
+      <div class="tiny dim">Risk score</div>
+    </div>
+    <div class="card span-2">
+      <div class="card-title">Why it was flagged</div>
+      <div style="font-size:1.1rem" class="white">Likely fault: <span class="amber" id="fault"></span></div>
+      <p id="explanation" style="color:#cbd5e1"></p>
+      <ul id="reasons" class="small muted"></ul>
+      <div id="ticket-link" class="small"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Demo controls · inject a simulated fault</div>
+    <div class="row" id="fault-buttons">
+      <button class="btn btn-amber" data-fault="overload">⚡ Overload</button>
+      <button class="btn btn-amber" data-fault="moisture">⚡ Moisture in oil</button>
+      <button class="btn btn-red" data-fault="partial_discharge">⚡ Partial discharge</button>
+      <button class="btn btn-red" data-fault="arcing">⚡ Arcing</button>
+      <button class="btn btn-ghost" data-reset>↺ Reset</button>
+    </div>
+    <p class="tiny dim" style="margin-bottom:0">Readings move toward the fault signature over ~10–20 s. At risk ≥ 70 the agent pipeline starts automatically.</p>
+  </div>
+
+  <div class="grid grid-4" id="signals"></div>
+</main>
+<script type="module" src="js/transformer.js"></script>
+</body>
+</html>

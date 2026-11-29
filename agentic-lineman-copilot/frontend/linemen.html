@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linemen · Agentic Lineman Copilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container">
+  <div class="grid grid-3">
+    <div class="span-2 stack" id="linemen"><div class="dim">Loading…</div></div>
+    <div class="card small" style="height:fit-content">
+      <div class="card-title">How a lineman links Telegram</div>
+      <p class="white" style="font-size:1rem;margin-top:0">Open the bot in Telegram and press <b>Start</b>.</p>
+      <ol style="padding-left:20px;color:#cbd5e1;line-height:1.7">
+        <li>Open Telegram and search for <span id="bot-name">the bot</span>.</li>
+        <li>Press <b>Start</b>. If his Telegram first name matches (Ramesh, Sanjay, Pradeep) he is linked automatically.</li>
+        <li>Otherwise send <span class="mono cyan">/start &lt;ID&gt;</span>, e.g. <span class="mono">/start 1</span>.</li>
+        <li>Pending work orders are delivered right after linking. Repair photos are sent back to the same chat.</li>
+      </ol>
+      <p class="amber hidden" id="no-bot">Bot not connected. Set TELEGRAM_BOT_TOKEN in the backend settings and restart.</p>
+    </div>
+  </div>
+</main>
+<script type="module" src="js/linemen.js"></script>
+</body>
+</html>

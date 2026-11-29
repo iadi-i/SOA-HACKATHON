@@ -1,0 +1,42 @@
+"""Central configuration, read from environment variables / backend/.env."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent  # backend/
+load_dotenv(BASE_DIR / ".env")
+
+
+def _bool(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
+# Secrets (never sent to the frontend)
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+REVIEWER_PIN = os.getenv("REVIEWER_PIN", "1234").strip()
+
+# Database: Supabase Postgres when DATABASE_URL is set, otherwise a local SQLite file.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "lineman.db"))
+
+# Photos: Supabase Storage when SUPABASE_URL + SUPABASE_SERVICE_KEY are set, otherwise backend/photos/.
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()   # server-side only, never sent to the browser
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "repair-photos").strip()
+PHOTOS_DIR = Path(os.getenv("PHOTOS_DIR", BASE_DIR / "photos"))
+PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+
+# Plain HTML/CSS/JS frontend, served by FastAPI at "/"
+FRONTEND_DIR = Path(os.getenv("FRONTEND_DIR", BASE_DIR.parent / "frontend"))
+
+# Frontend origins allowed by CORS (comma separated)
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+
+# Simulation / agent tuning
+SIM_INTERVAL_SECONDS = float(os.getenv("SIM_INTERVAL_SECONDS", "2"))
+RISK_TRIGGER = float(os.getenv("RISK_TRIGGER", "70"))
+CROP_SEASON = _bool("CROP_SEASON", True)       # Kharif/Rabi irrigation season flag
+AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so the UI can show each step

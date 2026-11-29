@@ -1,0 +1,67 @@
+"""Agentic Lineman Copilot - FastAPI entry point.
+
+Serves the REST API under /api, repair photos under /photos (local mode) and
+the plain HTML/CSS/JS frontend from ../frontend at "/". One process = whole app.
+
+Local:   uvicorn app.main:app --reload --port 8000          (from backend/)
+Live:    uvicorn app.main:app --host 0.0.0.0 --port $PORT   (see render.yaml)
+"""
+import logging
+import sys
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from . import database, seed, simulator, storage, telegram_bot
+from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEWER_PIN
+from .routes import system, tickets, transformers
+
+# Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)-10s %(levelname)-7s %(message)s")
+log = logging.getLogger("main")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    database.init_db()
+    seed.seed_if_empty()
+    storage.init()
+    if database.IS_PG and len(REVIEWER_PIN) < 8:
+        log.warning("REVIEWER_PIN is short. Use 8+ characters on a public deployment.")
+    simulator.start()
+    telegram_bot.start()
+    yield
+    simulator.stop()
+    telegram_bot.stop()
+
+
+app = FastAPI(title="Agentic Lineman Copilot", version="2.0", lifespan=lifespan,
+              description="TX-ELE-01: IoT-based predictive health monitoring for distribution transformers")
+
+# Any localhost port is allowed so the pages also work from VS Code Live Server etc.
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False,
+                   allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+                   allow_methods=["*"], allow_headers=["*"])
+
+app.include_router(transformers.router)
+app.include_router(tickets.router)
+app.include_router(system.router)
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+app.mount("/photos", StaticFiles(directory=PHOTOS_DIR), name="photos")
+# Must be last: everything that is not /api or /photos is the static website.
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+else:
+    log.warning("Frontend folder %s not found; only the API is served.", FRONTEND_DIR)

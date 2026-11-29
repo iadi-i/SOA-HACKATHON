@@ -1,0 +1,145 @@
+"""Multilingual message templates (English / Hindi / Odia).
+
+Keys: "en", "hi", "or" (ISO 639-1 for Odia). Lineman.language "odia" -> "or",
+"hindi" -> "hi".
+
+# LLM-PLUG-IN POINT ----------------------------------------------------------
+# `build_work_message()` is pure templating. To have an LLM write friendlier or
+# context-aware instructions, call it here and fall back to the templates on error.
+# ---------------------------------------------------------------------------
+"""
+
+LANG_CODE = {"odia": "or", "hindi": "hi"}
+
+VILLAGE_LOCAL = {
+    "Khordha":  {"hi": "खोरधा",  "or": "ଖୋର୍ଦ୍ଧା"},
+    "Balianta": {"hi": "बलियंता", "or": "ବାଲିଅନ୍ତା"},
+    "Pipili":   {"hi": "पिपिली",  "or": "ପିପିଲି"},
+    "Jatni":    {"hi": "जटनी",   "or": "ଜଟଣୀ"},
+    "Tangi":    {"hi": "टांगी",   "or": "ଟାଙ୍ଗି"},
+    "Begunia":  {"hi": "बेगुनिया", "or": "ବେଗୁନିଆ"},
+    "Bolagarh": {"hi": "बोलगढ़",  "or": "ବୋଲଗଡ଼"},
+    "Chandaka": {"hi": "चंदका",  "or": "ଚନ୍ଦକା"},
+}
+
+# What the lineman is told about the fault.
+FAULT_TEXT = {
+    "Moisture or low-energy discharge": {
+        "en": "The oil seems to be absorbing moisture.",
+        "hi": "तेल में नमी आ रही लगती है।",
+        "or": "ତେଲରେ ଆର୍ଦ୍ରତା ପଶୁଥିବା ପରି ଲାଗୁଛି।"},
+    "Overload": {
+        "en": "It is overloaded and the oil is getting too hot.",
+        "hi": "ट्रांसफॉर्मर ओवरलोड है और तेल बहुत गरम हो रहा है।",
+        "or": "ଟ୍ରାନ୍ସଫର୍ମର ଓଭରଲୋଡ୍ ଅଛି ଏବଂ ତେଲ ବହୁତ ଗରମ ହେଉଛି।"},
+    "Partial discharge": {
+        "en": "There are signs of partial discharge (insulation breaking down).",
+        "hi": "इन्सुलेशन खराब होने (पार्शियल डिस्चार्ज) के संकेत हैं।",
+        "or": "ଇନସୁଲେସନ୍ ଖରାପ ହେବା (ପାର୍ସିଆଲ ଡିସଚାର୍ଜ) ର ସଙ୍କେତ ଅଛି।"},
+    "Arcing": {
+        "en": "There are signs of arcing inside the tank. Do not touch it while live.",
+        "hi": "टैंक के अंदर आर्किंग के संकेत हैं। चालू हालत में न छुएँ।",
+        "or": "ଟାଙ୍କି ଭିତରେ ଆର୍କିଂ ର ସଙ୍କେତ ଅଛି। ଚାଲୁ ଥିବା ବେଳେ ଛୁଅଁନ୍ତୁ ନାହିଁ।"},
+    "Severe overheating": {
+        "en": "There is a hot spot inside; the insulation is overheating.",
+        "hi": "अंदर हॉट-स्पॉट है; इन्सुलेशन बहुत गरम हो रहा है।",
+        "or": "ଭିତରେ ହଟ୍-ସ୍ପଟ୍ ଅଛି; ଇନସୁଲେସନ୍ ବହୁତ ଗରମ ହେଉଛି।"},
+    "Moderate overheating": {
+        "en": "The oil shows signs of overheating.",
+        "hi": "तेल ज़्यादा गरम होने के संकेत दिखा रहा है।",
+        "or": "ତେଲ ଅଧିକ ଗରମ ହେବାର ସଙ୍କେତ ଦେଖାଉଛି।"},
+}
+FAULT_TEXT["Under observation"] = {
+    "en": "Some readings are abnormal; please inspect it.",
+    "hi": "कुछ रीडिंग असामान्य हैं; कृपया जाँच करें।",
+    "or": "କିଛି ରିଡିଂ ଅସ୍ୱାଭାବିକ ଅଛି; ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ।"}
+
+# Tools / spares in three languages (English is also used on the work order).
+TOOL_TEXT = {
+    "New silica gel breather": {"hi": "नया सिलिका जेल ब्रीदर", "or": "ନୂଆ ସିଲିକା ଜେଲ ବ୍ରିଦର"},
+    "Oil sample kit": {"hi": "तेल सैंपल किट", "or": "ତେଲ ନମୁନା କିଟ୍"},
+    "Clamp meter": {"hi": "क्लैंप मीटर", "or": "କ୍ଲାମ୍ପ ମିଟର"},
+    "Spare LT fuse set": {"hi": "अतिरिक्त LT फ्यूज़ सेट", "or": "ଅତିରିକ୍ତ LT ଫ୍ୟୁଜ୍ ସେଟ୍"},
+    "IR thermometer": {"hi": "IR थर्मामीटर", "or": "IR ଥର୍ମୋମିଟର"},
+    "Load balancing jumpers": {"hi": "लोड बैलेंसिंग जम्पर", "or": "ଲୋଡ୍ ବାଲାନ୍ସିଂ ଜମ୍ପର"},
+    "Insulation resistance tester (Megger)": {"hi": "मेगर (इन्सुलेशन टेस्टर)", "or": "ମେଗର (ଇନସୁଲେସନ୍ ଟେଷ୍ଟର)"},
+    "Spare HV bushing": {"hi": "अतिरिक्त HV बुशिंग", "or": "ଅତିରିକ୍ତ HV ବୁସିଂ"},
+    "Cleaning cloth and solvent": {"hi": "सफाई कपड़ा और सॉल्वेंट", "or": "ସଫା କପଡ଼ା ଓ ସଲଭେଣ୍ଟ"},
+    "Earthing / discharge rod": {"hi": "अर्थिंग रॉड", "or": "ଆର୍ଥିଂ ରଡ୍"},
+    "Insulated gloves and PPE": {"hi": "इन्सुलेटेड दस्ताने और सुरक्षा उपकरण", "or": "ଇନସୁଲେଟେଡ୍ ଗ୍ଲୋଭସ୍ ଓ ସୁରକ୍ଷା ସାମଗ୍ରୀ"},
+    "Spare tap-changer contacts": {"hi": "अतिरिक्त टैप-चेंजर कॉन्टैक्ट", "or": "ଅତିରିକ୍ତ ଟ୍ୟାପ୍-ଚେଞ୍ଜର କଣ୍ଟାକ୍ଟ"},
+    "Transformer oil (top-up, 20 L)": {"hi": "ट्रांसफॉर्मर तेल (20 लीटर)", "or": "ଟ୍ରାନ୍ସଫର୍ମର ତେଲ (20 ଲିଟର)"},
+    "Torque wrench and lugs": {"hi": "टॉर्क रिंच और लग", "or": "ଟର୍କ ରେଞ୍ଚ ଓ ଲଗ୍"},
+}
+
+WHEN = {
+    "P1": {"en": "Today, as soon as possible,", "hi": "आज ही, जितनी जल्दी हो सके,", "or": "ଆଜି ହିଁ, ଯେତେ ଶୀଘ୍ର ସମ୍ଭବ,"},
+    "P2": {"en": "Tomorrow morning", "hi": "कल सुबह", "or": "କାଲି ସକାଳେ"},
+    "P3": {"en": "Within this week", "hi": "इसी हफ्ते", "or": "ଏହି ସପ୍ତାହ ଭିତରେ"},
+}
+
+# Bot replies.
+REPLIES = {
+    "welcome": {
+        "en": "Namaskar {name}! You are linked to Agentic Lineman Copilot. Work orders will arrive here. After a repair, send a photo of the work.",
+        "hi": "नमस्कार {name}! आप एजेंटिक लाइनमैन कोपायलट से जुड़ गए हैं। काम के आदेश यहीं आएँगे। मरम्मत के बाद काम की फोटो भेजें।",
+        "or": "ନମସ୍କାର {name}! ଆପଣ ଏଜେଣ୍ଟିକ୍ ଲାଇନମ୍ୟାନ କୋପାଇଲଟ୍ ସହ ଯୋଡ଼ି ହୋଇଗଲେ। କାମ ଆଦେଶ ଏଠାରେ ଆସିବ। ମରାମତି ପରେ କାମର ଫଟୋ ପଠାନ୍ତୁ।"},
+    "photo_received": {
+        "en": "Photo received. Waiting for review.",
+        "hi": "फोटो मिल गई। समीक्षा का इंतज़ार है।",
+        "or": "ଫଟୋ ମିଳିଗଲା। ସମୀକ୍ଷା ପାଇଁ ଅପେକ୍ଷା କରୁଛି।"},
+    "no_ticket": {
+        "en": "No open ticket found for you.",
+        "hi": "आपके लिए कोई खुला टिकट नहीं मिला।",
+        "or": "ଆପଣଙ୍କ ପାଇଁ କୌଣସି ଖୋଲା ଟିକେଟ୍ ମିଳିଲା ନାହିଁ।"},
+    "send_photo": {
+        "en": "Thank you. Please send a photo of the repair.",
+        "hi": "धन्यवाद। कृपया मरम्मत की फोटो भेजें।",
+        "or": "ଧନ୍ୟବାଦ। ଦୟାକରି ମରାମତିର ଫଟୋ ପଠାନ୍ତୁ।"},
+    "closed": {
+        "en": "Ticket {wo} closed, thank you.",
+        "hi": "टिकट {wo} बंद हो गया, धन्यवाद।",
+        "or": "ଟିକେଟ୍ {wo} ବନ୍ଦ ହେଲା, ଧନ୍ୟବାଦ।"},
+    "retake": {
+        "en": "Photo not accepted for {wo}, please retake and send again.",
+        "hi": "{wo} की फोटो स्वीकार नहीं हुई, कृपया दोबारा फोटो लेकर भेजें।",
+        "or": "{wo} ର ଫଟୋ ଗ୍ରହଣ ହେଲା ନାହିଁ, ଦୟାକରି ପୁଣି ଫଟୋ ଉଠାଇ ପଠାନ୍ତୁ।"},
+    "escalated": {
+        "en": "{wo}: Sent to an engineer for review.",
+        "hi": "{wo}: समीक्षा के लिए इंजीनियर को भेजा गया।",
+        "or": "{wo}: ସମୀକ୍ଷା ପାଇଁ ଇଞ୍ଜିନିୟରଙ୍କ ପାଖକୁ ପଠାଗଲା।"},
+    "unknown_user": {
+        "en": "Hello! I could not match you to a lineman. Send /start followed by your lineman ID, e.g. /start 1\n{roster}",
+        "hi": "नमस्ते! आप किसी लाइनमैन से मेल नहीं खाए। अपना लाइनमैन ID लिखकर /start भेजें, जैसे /start 1\n{roster}",
+        "or": "ନମସ୍କାର! ଆପଣଙ୍କୁ କୌଣସି ଲାଇନମ୍ୟାନ ସହ ମେଳ କରିପାରିଲୁ ନାହିଁ। /start ପରେ ଆପଣଙ୍କ ID ଲେଖି ପଠାନ୍ତୁ, ଯେପରି /start 1\n{roster}"},
+}
+
+
+def reply(key: str, language: str | None, **kw) -> str:
+    """Bot reply in the lineman's language followed by English (so supervisors can read it too)."""
+    code = LANG_CODE.get(language or "", "en")
+    local = REPLIES[key][code].format(**kw)
+    english = REPLIES[key]["en"].format(**kw)
+    return local if code == "en" else f"{local}\n\n{english}"
+
+
+def build_work_message(tx: dict, wo_number: str, fault: str, priority: str, tools: list[str]) -> dict:
+    """Return {"en", "hi", "or"} instruction texts."""
+    num = tx["id"].split("-")[-1].lstrip("0") or tx["id"]
+    vil = tx["village"]
+    ftext = FAULT_TEXT.get(fault, FAULT_TEXT["Under observation"])
+    when = WHEN.get(priority, WHEN["P2"])
+    t_hi = ", ".join(TOOL_TEXT.get(t, {}).get("hi", t) for t in tools)
+    t_or = ", ".join(TOOL_TEXT.get(t, {}).get("or", t) for t in tools)
+    en_items = [t if t[:2].isupper() else t[0].lower() + t[1:] for t in tools]
+    t_en = en_items[0] if len(en_items) == 1 else ", ".join(en_items[:-1]) + " and " + en_items[-1]
+    loc_hi = VILLAGE_LOCAL.get(vil, {}).get("hi", vil)
+    loc_or = VILLAGE_LOCAL.get(vil, {}).get("or", vil)
+    return {
+        "en": (f"{when['en']} go to transformer {num} at {vil}. {ftext['en']} "
+               f"Bring {t_en}. Work order {wo_number}. After the repair, send a photo here."),
+        "hi": (f"{when['hi']} {loc_hi} में ट्रांसफॉर्मर {num} पर जाइए। {ftext['hi']} "
+               f"साथ में {t_hi} ले जाइए। वर्क ऑर्डर {wo_number}। मरम्मत के बाद यहाँ फोटो भेजिए।"),
+        "or": (f"{when['or']} {loc_or}ରେ ଟ୍ରାନ୍ସଫର୍ମର {num} କୁ ଯାଆନ୍ତୁ। {ftext['or']} "
+               f"{t_or} ସାଙ୍ଗରେ ନିଅନ୍ତୁ। ୱର୍କ ଅର୍ଡର {wo_number}। ମରାମତି ପରେ ଏଠାରେ ଫଟୋ ପଠାନ୍ତୁ।"),
+    }

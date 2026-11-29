@@ -1,0 +1,27 @@
+# Render Blueprint: one web service that runs the API, the Telegram bot, the
+# simulator and serves the HTML frontend. Data lives in Supabase.
+# Render dashboard -> New -> Blueprint -> pick this repo, then fill in the secrets.
+services:
+  - type: web
+    name: agentic-lineman-copilot
+    runtime: python
+    # "free" sleeps after 15 min without web traffic, which also pauses the Telegram bot
+    # (messages wait in Telegram and are handled when someone opens the site).
+    # Use "starter" to keep it awake all the time.
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: REVIEWER_PIN
+        sync: false

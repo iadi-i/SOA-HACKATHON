@@ -1,0 +1,63 @@
+"""Linemen, agent log, planner queue, stats and reviewer login."""
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
+
+from .. import agents, database as db, storage, telegram_bot
+from ..auth import verify
+
+router = APIRouter(prefix="/api", tags=["system"])
+
+
+class PinIn(BaseModel):
+    pin: str
+
+
+@router.get("/linemen")
+def list_linemen():
+    rows = db.query_all("SELECT id, name, phone, language, base_village, linked_at, telegram_chat_id FROM linemen")
+    for r in rows:
+        r["linked"] = r.pop("telegram_chat_id") is not None  # chat ids stay server-side
+        r["open_tickets"] = db.query_one(
+            "SELECT COUNT(*) n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (r["id"],))["n"]
+    return rows
+
+
+@router.get("/agent-log")
+def agent_log(limit: int = Query(60, ge=1, le=500), after_id: int = Query(0, ge=0)):
+    return db.query_all("SELECT * FROM agent_log WHERE id > ? ORDER BY id DESC LIMIT ?", (after_id, limit))
+
+
+@router.get("/queue")
+def maintenance_queue():
+    return agents.rank_queue()
+
+
+@router.get("/stats")
+def stats():
+    today = datetime.now(timezone.utc).date().isoformat()
+    # One round trip (matters when the database is a remote Supabase instance).
+    c = db.query_one(
+        "SELECT (SELECT COUNT(*) FROM transformers) AS monitored,"
+        " (SELECT COUNT(*) FROM transformers WHERE status='Critical') AS critical,"
+        " (SELECT COUNT(*) FROM transformers WHERE status='Watch') AS watch,"
+        " (SELECT COUNT(*) FROM tickets WHERE status != 'closed') AS open_tickets,"
+        " (SELECT COUNT(*) FROM tickets WHERE status='pending_review') AS pending_review,"
+        " (SELECT COUNT(*) FROM tickets WHERE status='closed' AND updated_at >= ?) AS closed_today,"
+        " (SELECT COUNT(*) FROM linemen WHERE telegram_chat_id IS NOT NULL) AS linemen_linked", (today,))
+    return {
+        **{k: int(v) for k, v in c.items()},
+        "storage": {"database": "Supabase Postgres" if db.IS_PG else "SQLite (local)",
+                    "photos": "Supabase Storage" if storage.USE_SUPABASE else "local folder"},
+        "telegram": {"enabled": telegram_bot.state["enabled"], "running": telegram_bot.state["running"],
+                     "bot_username": telegram_bot.state["bot_username"],
+                     "last_error": telegram_bot.state["last_error"]},
+    }
+
+
+@router.post("/auth/verify")
+def verify_pin(body: PinIn, request: Request):
+    if not verify(body.pin, request):
+        raise HTTPException(401, "Wrong PIN")
+    return {"ok": True}

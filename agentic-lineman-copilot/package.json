@@ -1,0 +1,7 @@
+{
+  "name": "agentic-lineman-copilot",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.js"
+  }
+}

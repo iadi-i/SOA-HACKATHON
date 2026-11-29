@@ -92,20 +92,33 @@ The Blueprint sets `SUPABASE_BUCKET=repair-photos`. Use the Supabase **Session p
 `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
 Run **one** instance only, because the bot and simulator run inside the web process.
 
-## Run it on your own computer (optional)
+## Run locally (Windows / PowerShell)
+
+Use one FastAPI server for both the frontend and backend. It serves the HTML/CSS/JS pages and `/api` from the same origin, so you do not need VS Code Live Server or a second terminal.
+
+From the repository root, create the Python environment and install dependencies once:
 
 ```powershell
-cd backend
-py -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env            # macOS/Linux: cp .env.example .env
-# edit .env: paste the Supabase values and the bot token
-uvicorn app.main:app --reload --port 8000
+if (-not (Test-Path .\backend\.venv\Scripts\python.exe)) { py -m venv backend\.venv }
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-Open http://localhost:8000. That one server is the website and the API (API docs at `/docs`).
-If you leave `DATABASE_URL` and `SUPABASE_*` empty, it runs fully offline using a local SQLite file and a `backend/photos/` folder.
+Start the app from the repository root:
+
+```powershell
+npm.cmd run dev
+```
+
+The launcher runs one reload-enabled FastAPI server for both the frontend and API. It defaults to local SQLite and disables Supabase, overriding matching values in `.env`. Telegram is disabled unless you explicitly provide a local test token. Open http://127.0.0.1:8000; API docs are at `/docs`. Local data is stored in `backend/lineman.db` and `backend/photos/`. Stop with **Ctrl+C**. From Command Prompt, use `npm run dev`.
+
+To enable Telegram locally, create a separate test bot and set its token only in the current PowerShell session before starting:
+
+```powershell
+$env:LOCAL_TELEGRAM_BOT_TOKEN = "PASTE_TEST_BOT_TOKEN_HERE"
+npm.cmd run dev
+```
+
+Only one running app can poll a bot token at a time; do not use the same token locally and on Render simultaneously.
 
 ## Link a lineman (he presses Start)
 

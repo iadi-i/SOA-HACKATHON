@@ -1,4 +1,4 @@
-import { $, api, badge, esc, fmtClock, fmtTime, initShell, photoUrl, poll } from './common.js'
+import { $, api, badge, esc, fmtClock, fmtTime, initShell, poll } from './common.js'
 
 initShell('pipeline.html')
 
@@ -13,8 +13,6 @@ const AGENT_COLORS = {
   'Risk Agent': 'var(--red)', 'Planner Agent': 'var(--violet)', 'Work-Order Agent': 'var(--amber)', 'Messaging Agent': 'var(--sky)',
   'Verification Agent': 'var(--green)', Reviewer: 'var(--accent)', Simulator: 'var(--muted)', Telegram: 'var(--sky)',
 }
-const LANGS = [['or', 'ଓଡ଼ିଆ'], ['hi', 'हिन्दी'], ['en', 'English']]
-const SPEECH_LANG = { or: 'or-IN', hi: 'hi-IN', en: 'en-IN' }
 
 // Flow boxes
 $('#flow').innerHTML = AGENTS.map(([name, icon, desc], i) => `
@@ -26,7 +24,6 @@ let ticketId = null
 let ticket = null
 let shown = 0       // how many agent boxes are lit
 let target = 0      // how many should be lit
-let lang = null
 
 // Light the boxes one at a time so the flow visibly runs in sequence.
 setInterval(() => {
@@ -45,7 +42,7 @@ async function refresh() {
 
   // Latest run and its ticket
   const latest = logs.find((l) => l.run_id)
-  if (latest && latest.run_id !== runId) { runId = latest.run_id; shown = 0; lang = null }
+  if (latest && latest.run_id !== runId) { runId = latest.run_id; shown = 0 }
   const runLogs = runId ? logs.filter((l) => l.run_id === runId) : []
   ticketId = runLogs.find((l) => l.ticket_id)?.ticket_id ?? null
   ticket = ticketId ? await api.ticket(ticketId) : null
@@ -61,7 +58,6 @@ async function refresh() {
   renderQueue(queue)
   renderLog(logs)
   renderWorkOrder()
-  renderPhone()
 }
 
 function renderQueue(queue) {
@@ -145,51 +141,6 @@ function renderWorkOrder() {
     Object.assign(document.createElement('a'), { href: url, download: `${t.wo_number}.html` }).click()
     URL.revokeObjectURL(url)
   }
-}
-
-// ---------------------------------------------------------------- phone preview
-function renderPhone() {
-  const t = ticket
-  if (!t) { $('#phone').innerHTML = '<div class="empty">The lineman\'s message will appear here.</div>'; return }
-  lang = lang || (t.language === 'hindi' ? 'hi' : 'or')
-  const warning = t.telegram_sent ? '' : `<div class="warn-box" style="margin-top:10px">⚠ Not delivered on Telegram yet. ${
-    t.lineman?.linked ? 'The send failed, so check the bot token.' : `${esc(t.lineman?.name)} has not pressed Start in the bot. It will be sent automatically when he does.`}</div>`
-  $('#phone').innerHTML = `
-    <div class="card">
-      <div class="card-title">Lineman's phone · Telegram preview</div>
-      <div class="phone">
-        <div class="phone-head"><div class="avatar">TL</div><div><div class="small white" style="font-weight:500">Field support</div><div class="tiny muted">to ${esc(t.lineman?.name)}</div></div></div>
-        <div class="phone-body">
-          <div class="bubble"><div class="mono tiny cyan" style="margin-bottom:4px">🔧 ${esc(t.wo_number)} (${esc(t.priority)})</div>${esc(t.messages?.[lang] || '')}
-            <div class="meta">${fmtClock(t.created_at)} ${t.telegram_sent ? '✓✓' : '🕓'}</div></div>
-          <button class="voice" id="voice"><span class="play">▶</span><span class="wave"></span>Voice note</button>
-          ${t.photo_url ? `<div class="photo-bubble"><img src="${esc(photoUrl(t.photo_url))}" alt="Repair photo"></div>` : ''}
-        </div>
-      </div>
-      <div class="row" style="justify-content:center;margin-top:12px;gap:4px">
-        ${LANGS.map(([c, l]) => `<button class="btn btn-ghost ${c === lang ? 'active' : ''}" data-lang="${c}">${l}</button>`).join('')}
-      </div>
-      <div class="tiny dim" id="voice-note" style="text-align:center;margin-top:6px"></div>
-      ${warning}
-    </div>`
-  $('#phone').querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => { lang = b.dataset.lang; renderPhone() }))
-  $('#voice').onclick = () => speak(t.messages?.[lang] || '')
-}
-
-function speak(text) {
-  const note = $('#voice-note')
-  if (!('speechSynthesis' in window)) { note.textContent = 'Speech synthesis is not supported in this browser.'; return }
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  const want = SPEECH_LANG[lang]
-  const voices = speechSynthesis.getVoices()
-  const voice = voices.find((v) => v.lang === want) || voices.find((v) => v.lang.startsWith(want.slice(0, 2)))
-    || (lang === 'or' && voices.find((v) => v.lang.startsWith('hi')))
-  if (voice) u.voice = voice
-  u.lang = voice?.lang || want
-  u.rate = 0.95
-  note.textContent = voice ? `Voice: ${voice.name}` : `No ${want} voice installed; using the browser's default voice.`
-  speechSynthesis.speak(u)
 }
 
 poll(refresh)

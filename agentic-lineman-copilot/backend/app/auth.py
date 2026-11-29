@@ -10,7 +10,7 @@ import time
 
 from fastapi import Header, HTTPException, Request
 
-from .config import REVIEWER_PIN
+from .config import REVIEW_PIN_REQUIRED, REVIEWER_PIN
 
 MAX_FAILURES = 5
 WINDOW = 300  # seconds
@@ -49,5 +49,7 @@ def verify(pin: str | None, request: Request) -> bool:
 
 
 def require_reviewer(request: Request, x_reviewer_pin: str | None = Header(default=None)) -> None:
+    if not REVIEW_PIN_REQUIRED:  # review is open by default (see config.REVIEW_PIN_REQUIRED)
+        return
     if not verify(x_reviewer_pin, request):
         raise HTTPException(status_code=401, detail="Invalid or missing reviewer PIN")

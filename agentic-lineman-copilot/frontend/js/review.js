@@ -1,39 +1,9 @@
-import { $, api, badge, esc, fmtTime, getPin, initShell, lightbox, photoUrl, poll, setPin, simulatePhotoButton, toast } from './common.js'
+import { $, api, badge, esc, fmtTime, initShell, lightbox, photoUrl, poll, simulatePhotoButton, toast } from './common.js'
 
 initShell('review.html')
 
 const cards = new Map() // ticket id -> card element (kept so a half-typed note isn't wiped by polling)
 let waitingSig = ''
-let stopPoll = null
-
-function showLogin() {
-  $('#login').classList.remove('hidden')
-  $('#queue-view').classList.add('hidden')
-  stopPoll?.()
-  $('#pin').focus()
-}
-
-function showQueue() {
-  $('#login').classList.add('hidden')
-  $('#queue-view').classList.remove('hidden')
-  stopPoll = poll(refresh)
-}
-
-$('#login').addEventListener('submit', async (e) => {
-  e.preventDefault()
-  const pin = $('#pin').value
-  if (!pin) return
-  try {
-    await api.verifyPin(pin)
-    setPin(pin)
-    $('#pin').value = ''
-    showQueue()
-  } catch (err) {
-    $('#pin-error').textContent = err.message
-  }
-})
-$('#pin').addEventListener('input', () => ($('#pin-error').textContent = ''))
-$('#lock').onclick = () => { setPin(null); showLogin() }
 
 function reviewCard(t) {
   const el = document.createElement('div')
@@ -68,7 +38,6 @@ function reviewCard(t) {
         refresh()
       } catch (e) {
         toast(e.message, 'error')
-        if (e.status === 401) { setPin(null); showLogin() }
         buttons.forEach((b) => (b.disabled = false))
       }
     }
@@ -115,4 +84,4 @@ async function refresh() {
   }
 }
 
-getPin() ? showQueue() : showLogin()
+poll(refresh)

@@ -15,7 +15,7 @@
     <div>
       <div class="eyebrow">Automated maintenance</div>
       <h1>Work orders</h1>
-      <p>Follow each fault from detection to the lineman's phone, step by step.</p>
+      <p>Follow each fault from detection to an approved repair, step by step.</p>
     </div>
   </div>
   <div class="card">
@@ -27,19 +27,16 @@
     <p class="small muted" id="no-run" style="margin-bottom:0">No work order is currently in progress.</p>
   </div>
 
-  <div class="grid grid-3">
-    <div class="span-2 stack" style="min-width:0">
-      <div id="workorder"></div>
-      <div class="card">
-        <div class="card-title">Ranked maintenance queue</div>
-        <div id="queue"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Processing history</div>
-        <div class="log" id="log"></div>
-      </div>
+  <div id="workorder"></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Ranked maintenance queue</div>
+      <div id="queue"></div>
     </div>
-    <div id="phone"><div class="empty">The lineman's message will appear here.</div></div>
+    <div class="card">
+      <div class="card-title">Processing history</div>
+      <div class="log" id="log"></div>
+    </div>
   </div>
 </main>
 <script type="module" src="js/pipeline.js"></script>

@@ -17,6 +17,8 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
 # Secrets (never sent to the frontend)
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 REVIEWER_PIN = os.getenv("REVIEWER_PIN", "1234").strip()
+# Photo review is open (no PIN) by default. Set REVIEW_PIN_REQUIRED=true to ask reviewers for REVIEWER_PIN again.
+REVIEW_PIN_REQUIRED = _bool("REVIEW_PIN_REQUIRED", False)
 
 # Database: Supabase Postgres when DATABASE_URL is set, otherwise a local SQLite file.
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
@@ -53,10 +55,11 @@ def validate_runtime_config() -> None:
         "SUPABASE_URL": SUPABASE_URL,
         "SUPABASE_SERVICE_KEY": SUPABASE_SERVICE_KEY,
         "TELEGRAM_BOT_TOKEN": TELEGRAM_BOT_TOKEN,
-        "REVIEWER_PIN": REVIEWER_PIN,
     }
+    if REVIEW_PIN_REQUIRED:
+        required["REVIEWER_PIN"] = REVIEWER_PIN
     missing = [name for name, value in required.items() if not value]
     if missing:
         raise RuntimeError(f"Missing required production environment variables: {', '.join(missing)}")
-    if len(REVIEWER_PIN) < 8:
+    if REVIEW_PIN_REQUIRED and len(REVIEWER_PIN) < 8:
         raise RuntimeError("REVIEWER_PIN must be at least 8 characters in production.")

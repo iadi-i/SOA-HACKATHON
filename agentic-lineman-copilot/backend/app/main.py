@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import database, seed, simulator, storage, telegram_bot
-from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEWER_PIN, validate_runtime_config
+from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEW_PIN_REQUIRED, REVIEWER_PIN, validate_runtime_config
 from .routes import system, tickets, transformers
 
 # Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
     database.init_db()
     seed.seed_if_empty()
     storage.init()
-    if database.IS_PG and len(REVIEWER_PIN) < 8:
+    if REVIEW_PIN_REQUIRED and database.IS_PG and len(REVIEWER_PIN) < 8:
         log.warning("REVIEWER_PIN is short. Use 8+ characters on a public deployment.")
     simulator.start()
     telegram_bot.start()

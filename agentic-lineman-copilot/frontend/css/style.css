@@ -314,7 +314,8 @@ td.mono, td .mono, td.num, td .riskbar { white-space: nowrap; }
 .agent.active { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); animation: glow 1.6s ease-in-out infinite; }
 .arrow { align-self: center; color: var(--line); font-size: 1.3rem; transition: color .5s; }
 .arrow.lit { color: var(--green); }
-@media (max-width: 900px) { .flow { flex-direction: column; } .arrow { transform: rotate(90deg); } }
+.agent { min-width: 0; }
+@media (max-width: 1250px) { .flow { flex-direction: column; } .arrow { transform: rotate(90deg); } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 22px 3px color-mix(in srgb, var(--accent) 28%, transparent); } }
 
 .log { max-height: 340px; overflow-y: auto; font-family: var(--mono); font-size: .77rem; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }

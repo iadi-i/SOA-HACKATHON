@@ -10,14 +10,10 @@ export const POLL_MS = 3000
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname)
 const STATIC_DEV_PORTS = ['5500', '5501', '5173', '3000', '8080'] // Live Server, Vite, etc. (no backend there)
 const API_BASE = window.API_BASE || (LOCAL && STATIC_DEV_PORTS.includes(location.port) ? `http://${location.hostname}:8000` : '')
-const PIN_KEY = 'reviewer_pin'
-export const getPin = () => sessionStorage.getItem(PIN_KEY)
-export const setPin = (pin) => (pin ? sessionStorage.setItem(PIN_KEY, pin) : sessionStorage.removeItem(PIN_KEY))
 
 async function request(path, { method = 'GET', body, form } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
-  if (getPin()) headers['X-Reviewer-PIN'] = getPin()
   const res = await fetch(API_BASE + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
@@ -46,7 +42,6 @@ export const api = {
   agentLog: (limit = 100) => request(`/api/agent-log?limit=${limit}`),
   queue: () => request('/api/queue'),
   stats: () => request('/api/stats'),
-  verifyPin: (pin) => request('/api/auth/verify', { method: 'POST', body: { pin } }),
 }
 
 export const photoUrl = (u) => (!u ? null : u.startsWith('http') ? u : API_BASE + u)
@@ -149,7 +144,6 @@ export function simulatePhotoButton(ticketId, onDone) {
   wrap.innerHTML = `<input type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn btn-ghost">Upload photo</button>`
   const [input, btn] = wrap.children
   btn.onclick = () => {
-    if (!getPin()) return toast('Log in on the Review queue page first (reviewer PIN).', 'warn')
     input.click()
   }
   input.onchange = async () => {

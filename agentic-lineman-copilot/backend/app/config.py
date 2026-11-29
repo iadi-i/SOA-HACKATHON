@@ -44,6 +44,9 @@ SIM_INTERVAL_SECONDS = float(os.getenv("SIM_INTERVAL_SECONDS", "2"))
 RISK_TRIGGER = float(os.getenv("RISK_TRIGGER", "70"))
 CROP_SEASON = _bool("CROP_SEASON", True)       # Kharif/Rabi irrigation season flag
 AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so the UI can show each step
+# Demo mode: critical faults start on their own (see simulator.py). Each one creates a real ticket and
+# Telegram work order. Set AUTO_FAULTS=false to only get critical faults from the fault buttons.
+AUTO_FAULTS = _bool("AUTO_FAULTS", True)
 
 
 def validate_runtime_config() -> None:

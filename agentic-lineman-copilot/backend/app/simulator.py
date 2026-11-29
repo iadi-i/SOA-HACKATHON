@@ -19,7 +19,7 @@ import time
 from collections import deque
 
 from . import agents, database as db, risk
-from .config import RISK_TRIGGER, SIM_INTERVAL_SECONDS
+from .config import AUTO_FAULTS, RISK_TRIGGER, SIM_INTERVAL_SECONDS
 from .seed import BASELINES
 
 log = logging.getLogger("simulator")
@@ -108,6 +108,67 @@ def _update_stress(txs: list[dict]) -> None:
         log.info("Stress episode: %s (%s) %s", tx["id"], tx["village"], kind)
 
 
+# ---------------------------------------------------------------------------
+# Automatic critical faults (demo mode, config.AUTO_FAULTS). A real fault type is
+# set on a random transformer, so readings climb past the risk trigger and the
+# normal agent pipeline runs (ticket + Telegram work order). Each time a fault
+# is resolved (repair approved or Reset), 2-3 new ones follow after a 20-40 s
+# pause, a few seconds apart: always on different transformers, in different
+# places, with fault types that differ from the ones currently active.
+# AUTO_FAULT_MAX caps how many can be critical at once.
+# ---------------------------------------------------------------------------
+AUTO_FAULT_FIRST = 2                 # faults started when the simulator finds none active
+AUTO_FAULT_FOLLOW = (2, 3)           # new faults queued per resolved fault
+AUTO_FAULT_PAUSE = (20, 40)          # seconds after a resolution before the next fault
+AUTO_FAULT_GAP = (6, 14)             # seconds between faults of the same wave
+AUTO_FAULT_MAX = 4                   # never more than this many active faults at once
+_fault_queue = 0                     # faults waiting to be started
+_fault_next_at = 0.0
+_fault_prev: set[str] | None = None  # transformers with an active fault on the previous tick
+_fault_recent_tx: deque = deque(maxlen=12)
+_fault_recent_kind: deque = deque(maxlen=2)
+
+
+def _update_auto_faults(txs: list[dict]) -> None:
+    global _fault_queue, _fault_next_at, _fault_prev
+    if not AUTO_FAULTS:
+        return
+    now = time.time()
+    active = {t["id"]: t["active_fault"] for t in txs if t["active_fault"]}
+    if _fault_prev is None:                       # first tick after start-up
+        if not active:
+            _fault_queue, _fault_next_at = AUTO_FAULT_FIRST, now + 15
+    else:
+        resolved = _fault_prev - active.keys()
+        if resolved:
+            _fault_queue += sum(random.randint(*AUTO_FAULT_FOLLOW) for _ in resolved)
+            _fault_next_at = max(_fault_next_at, now + random.uniform(*AUTO_FAULT_PAUSE))
+    _fault_prev = set(active)
+
+    if _fault_queue <= 0 or now < _fault_next_at:
+        return
+    if len(active) >= AUTO_FAULT_MAX:            # full: drop what is queued, more follow on the next resolution
+        _fault_queue = 0
+        return
+    busy_kinds = set(active.values())
+    kinds = [k for k in VALID_FAULTS if k not in busy_kinds and k not in _fault_recent_kind]         or [k for k in VALID_FAULTS if k not in busy_kinds] or list(VALID_FAULTS)
+    candidates = [t for t in txs if not t["active_fault"] and t["id"] not in _manual_ids
+                  and t["id"] not in _fault_recent_tx and t["id"] not in STRESS and (t["risk_score"] or 0) < 40]
+    random.shuffle(candidates)
+    tx = next((t for t in candidates[:8] if not db.open_ticket_for_transformer(t["id"])), None)
+    if not tx:
+        _fault_next_at = now + 5
+        return
+    kind = random.choice(kinds)
+    inject_fault(tx["id"], kind)
+    _fault_recent_tx.append(tx["id"])
+    _fault_recent_kind.append(kind)
+    _fault_prev.add(tx["id"])
+    _fault_queue -= 1
+    _fault_next_at = now + random.uniform(*AUTO_FAULT_GAP)
+    log.info("Auto fault: %s (%s) %s; %d more queued", tx["id"], tx["village"], kind, _fault_queue)
+
+
 def _target(tx: dict) -> dict:
     base = dict(BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS})
     if tx["active_fault"] in FAULT_TARGETS:
@@ -177,6 +238,7 @@ def _loop() -> None:
         try:
             txs = db.query_all("SELECT * FROM transformers")
             _update_stress(txs)
+            _update_auto_faults(txs)
             for tx in txs:
                 if tx["id"] not in _manual_ids:
                     ingest_reading(tx["id"], _step(tx), tx)

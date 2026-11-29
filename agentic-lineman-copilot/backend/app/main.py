@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import database, seed, simulator, storage, telegram_bot
-from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEWER_PIN
+from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEWER_PIN, validate_runtime_config
 from .routes import system, tickets, transformers
 
 # Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
@@ -29,6 +29,7 @@ log = logging.getLogger("main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_runtime_config()
     database.init_db()
     seed.seed_if_empty()
     storage.init()

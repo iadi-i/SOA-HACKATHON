@@ -12,6 +12,8 @@ def _bool(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+
 # Secrets (never sent to the frontend)
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 REVIEWER_PIN = os.getenv("REVIEWER_PIN", "1234").strip()
@@ -40,3 +42,21 @@ SIM_INTERVAL_SECONDS = float(os.getenv("SIM_INTERVAL_SECONDS", "2"))
 RISK_TRIGGER = float(os.getenv("RISK_TRIGGER", "70"))
 CROP_SEASON = _bool("CROP_SEASON", True)       # Kharif/Rabi irrigation season flag
 AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so the UI can show each step
+
+
+def validate_runtime_config() -> None:
+    if APP_ENV != "production":
+        return
+
+    required = {
+        "DATABASE_URL": DATABASE_URL,
+        "SUPABASE_URL": SUPABASE_URL,
+        "SUPABASE_SERVICE_KEY": SUPABASE_SERVICE_KEY,
+        "TELEGRAM_BOT_TOKEN": TELEGRAM_BOT_TOKEN,
+        "REVIEWER_PIN": REVIEWER_PIN,
+    }
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        raise RuntimeError(f"Missing required production environment variables: {', '.join(missing)}")
+    if len(REVIEWER_PIN) < 8:
+        raise RuntimeError("REVIEWER_PIN must be at least 8 characters in production.")

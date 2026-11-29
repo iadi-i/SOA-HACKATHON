@@ -71,7 +71,7 @@ You don't need to create any tables or buckets. On first start the backend creat
 
 1. Push this folder to a GitHub repository. `.gitignore` already keeps `.env`, the database and photos out of it.
 2. On https://render.com choose **New → Blueprint**, pick the repo, and Render reads `render.yaml`.
-3. Fill in the secret values when asked:
+3. Set the required secret values when asked. Render sets `APP_ENV=production` from the Blueprint; the app refuses to start if a required value is missing or the reviewer PIN is shorter than 8 characters.
 
    | Key | Value |
    |---|---|
@@ -83,6 +83,8 @@ You don't need to create any tables or buckets. On first start the backend creat
 
 4. Click **Apply**. After the build you get a URL like `https://agentic-lineman-copilot.onrender.com`. That is your live site.
 5. Check that the status bar at the top shows `DB: Supabase Postgres · Photos: Supabase Storage` and `Telegram @yourbot polling`.
+
+The Blueprint sets `SUPABASE_BUCKET=repair-photos`. Use the Supabase **Session pooler** connection string for `DATABASE_URL`; keep all keys and passwords in Render's environment settings, never in the repository. The local `backend/.env.example` contains placeholders only.
 
 **About Render's free plan:** it sleeps after 15 minutes without web visits, and while it sleeps the Telegram bot doesn't answer. Messages wait in Telegram and are handled as soon as someone opens the site. Before a demo, open the site once (the first load takes about 30–50 seconds). To keep it awake all the time, change `plan: free` to `plan: starter` in `render.yaml`.
 

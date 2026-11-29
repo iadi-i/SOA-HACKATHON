@@ -22,12 +22,16 @@ state = {"enabled": bool(TELEGRAM_BOT_TOKEN), "running": False, "bot_username": 
 _stop = threading.Event()
 
 
-def _call(method: str, timeout: float = 15, **params) -> dict | None:
-    """POST a Bot API method. Returns the `result` field, or None on any failure."""
+def _call(method: str, http_timeout: float = 15, **params) -> dict | None:
+    """POST a Bot API method. Returns the `result` field, or None on any failure.
+
+    `http_timeout` is the network timeout. It must not be called `timeout`,
+    because getUpdates has its own Bot API parameter named `timeout`.
+    """
     if not state["enabled"]:
         return None
     try:
-        r = requests.post(f"{API}/{method}", json=params, timeout=timeout)
+        r = requests.post(f"{API}/{method}", json=params, timeout=http_timeout)
         data = r.json()
         if not data.get("ok"):
             state["last_error"] = f"{method}: {data.get('description')}"
@@ -161,7 +165,12 @@ def _poll_loop() -> None:
         params = {"timeout": 25, "allowed_updates": ["message", "edited_message"]}
         if offset is not None:
             params["offset"] = offset
-        updates = _call("getUpdates", timeout=35, **params)
+        try:
+            updates = _call("getUpdates", http_timeout=35, **params)
+        except Exception as e:  # never let the polling thread die silently
+            log.exception("Telegram polling error")
+            state["last_error"] = f"getUpdates: {type(e).__name__}"
+            updates = None
         if updates is None:
             _stop.wait(backoff)
             backoff = min(backoff * 2, 30)

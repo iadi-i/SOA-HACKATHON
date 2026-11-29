@@ -297,3 +297,51 @@ export function reveal(selector, onShow) {
   }), { threshold: 0.15 })
   els.forEach((el) => { el.classList.add('reveal'); io.observe(el) })
 }
+
+
+// Ripple from the click point on every button (styles: .ripple in style.css).
+if (!REDUCED) document.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('.btn')
+  if (!btn || btn.disabled) return
+  const r = btn.getBoundingClientRect()
+  const size = Math.max(r.width, r.height)
+  const dot = document.createElement('span')
+  dot.className = 'ripple'
+  dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`
+  btn.append(dot)
+  dot.addEventListener('animationend', () => dot.remove())
+})
+
+/** Play the approve / reject / escalate animation on a review card, then fold it away. Resolves when done. */
+export function decisionAnimation(card, decision) {
+  const cfg = {
+    approve: { cls: 'approved', c: 'var(--green)', msg: 'Repair approved', sub: 'Ticket closed · transformer back to normal', path: 'M5 13l4.5 4.5L19 7' },
+    reject: { cls: 'rejected', c: 'var(--red)', msg: 'Photo rejected', sub: 'Lineman asked to retake the photo', path: 'M6 6l12 12M18 6L6 18' },
+    escalate: { cls: 'escalated', c: 'var(--amber)', msg: 'Escalated', sub: 'Sent to the engineer for review', path: 'M12 19V5M5 12l7-7 7 7' },
+  }[decision]
+  card.classList.add('decided', cfg.cls)
+  const ov = document.createElement('div')
+  ov.className = 'decision-overlay'
+  ov.style.setProperty('--c', cfg.c)
+  ov.innerHTML = `<div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${cfg.path}"/></svg></div>
+    <div class="msg">${cfg.msg}</div><div class="sub">${cfg.sub}</div>`
+  card.append(ov)
+  if (decision === 'approve' && !REDUCED) {
+    const colours = ['var(--green)', 'var(--accent)', 'var(--amber)', 'var(--accent-2)', 'var(--sky)']
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement('span')
+      p.className = 'confetti'
+      const angle = Math.random() * Math.PI * 2
+      const dist = 90 + Math.random() * 170
+      p.style.cssText = `background:${colours[i % colours.length]};--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist - 40}px;--rot:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 0.15}s`
+      card.append(p)
+    }
+  }
+  return new Promise((done) => {
+    setTimeout(() => {
+      card.style.maxHeight = card.offsetHeight + 'px'
+      requestAnimationFrame(() => card.classList.add('fold'))
+      setTimeout(() => { card.remove(); done() }, REDUCED ? 0 : 480)
+    }, REDUCED ? 300 : 1700)
+  })
+}

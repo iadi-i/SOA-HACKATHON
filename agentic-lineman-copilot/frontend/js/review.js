@@ -1,4 +1,4 @@
-import { $, api, badge, esc, fmtTime, initShell, lightbox, photoUrl, poll, simulatePhotoButton, toast } from './common.js'
+import { $, api, badge, decisionAnimation, esc, fmtTime, initShell, lightbox, photoUrl, poll, simulatePhotoButton, toast } from './common.js'
 
 initShell('review.html')
 
@@ -33,8 +33,8 @@ function reviewCard(t) {
       try {
         const r = await api.review(t.id, decision, el.querySelector('textarea').value.trim())
         toast(`${t.wo_number}: ${{ approve: "approved", reject: "rejected", escalate: "escalated" }[decision]}${r.telegram_sent ? ' · lineman notified on Telegram' : ''}`, decision === 'approve' ? 'ok' : 'warn')
-        el.remove()
         cards.delete(t.id)
+        await decisionAnimation(el, decision)
         refresh()
       } catch (e) {
         toast(e.message, 'error')

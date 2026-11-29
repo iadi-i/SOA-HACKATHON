@@ -43,43 +43,69 @@ _manual_ids: set[str] = set()        # transformers fed by real data (not simula
 _stop = threading.Event()
 
 # ---------------------------------------------------------------------------
-# Random "stress episodes": every so often a random transformer anywhere in the
-# fleet drifts into the Watch band (peak load, hot spell or moisture creeping in)
-# for a minute or two, then recovers. The targets are tuned to stay BELOW the
-# risk trigger, so these episodes never create tickets or Telegram messages on
-# their own; real critical faults still come from inject-fault (or real sensors).
+# Random "stress episodes": exactly STRESS_SLOTS transformers anywhere in the
+# fleet are kept in the Watch band (peak load, hot spell or moisture creeping
+# in). When an episode ends, or the transformer is fixed (reset / repair
+# approved / a real fault injected), that slot pauses 20-40 s and then a new,
+# different transformer is chosen at random. The targets are tuned to stay
+# BELOW the risk trigger, so these episodes never create tickets or Telegram
+# messages on their own; critical faults still come from inject-fault (or
+# real sensors).
 # ---------------------------------------------------------------------------
+STRESS_SLOTS = 2                     # how many transformers are "at risk" at any time
+STRESS_SECONDS = (90, 180)           # how long one episode lasts
+# Pause after an episode ends / is fixed. Readings then need time to climb into
+# the Watch band (~15 s), so the next issue becomes visible ~20-40 s after the fix.
+STRESS_PAUSE = (8, 22)
+STRESS_STAGGER = 45                  # two episodes never end within this many seconds of each other
 STRESS: dict[str, dict] = {}         # tx_id -> {"kind", "targets", "until"}
-STRESS_START_CHANCE = 0.25           # chance per tick to start a new episode (if below the cap)
-STRESS_SECONDS = (40, 150)
+_stress_pending: list[float] = [0.0] * STRESS_SLOTS   # start times of free slots (0 = start now)
+_recent: deque = deque(maxlen=6)     # recently stressed ids, so the next one is somewhere else
 
 
 def _stress_targets(kind: str, base: dict, kva: float) -> dict:
     rated = risk.rated_current(kva)
-    if kind == "peak_load":      # evening / irrigation peak: load ~98-106 % of rated, oil warms up
-        return {"load_current": rated * random.uniform(0.98, 1.06), "oil_temp": random.uniform(74, 80)}
+    if kind == "peak_load":      # evening / irrigation peak: load ~105-108 % of rated, oil warms up
+        return {"load_current": rated * random.uniform(1.05, 1.08), "oil_temp": random.uniform(79, 82)}
     if kind == "hot_spell":      # hot afternoon, oil runs warm at high-but-normal load
-        return {"oil_temp": random.uniform(80, 87), "load_current": rated * random.uniform(0.85, 0.92)}
+        return {"oil_temp": random.uniform(86, 89), "load_current": rated * random.uniform(0.88, 0.92)}
     # moisture creeping in through a saturated breather
-    return {"h2": random.uniform(150, 175), "moisture_ppm": random.uniform(28, 34), "oil_temp": base["oil_temp"] + 5}
+    return {"h2": random.uniform(160, 180), "moisture_ppm": random.uniform(32, 35), "oil_temp": base["oil_temp"] + 5}
+
+
+def _end_stress(tx_id: str) -> None:
+    """Free a stress slot; the next episode starts after a short pause."""
+    if STRESS.pop(tx_id, None) is not None:
+        _stress_pending.append(time.time() + random.uniform(*STRESS_PAUSE))
 
 
 def _update_stress(txs: list[dict]) -> None:
     now = time.time()
-    for tid in [t for t, s in STRESS.items() if s["until"] <= now]:
-        del STRESS[tid]
-    cap = max(2, len(txs) // 10)
-    if len(STRESS) >= cap or random.random() > STRESS_START_CHANCE:
-        return
-    eligible = [t for t in txs if t["id"] not in STRESS and t["id"] not in _manual_ids
-                and not t["active_fault"] and (t["risk_score"] or 0) < 40]
-    if not eligible:
-        return
-    tx = random.choice(eligible)
-    base = BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS}
-    kind = random.choice(("peak_load", "hot_spell", "moisture_creep"))
-    STRESS[tx["id"]] = {"kind": kind, "targets": _stress_targets(kind, base, tx["capacity_kva"]),
-                        "until": now + random.uniform(*STRESS_SECONDS)}
+    by_id = {t["id"]: t for t in txs}
+    for tid in list(STRESS):
+        tx = by_id.get(tid)
+        # episode over, transformer gone, or a real fault took over -> free the slot
+        if STRESS[tid]["until"] <= now or not tx or tx["active_fault"]:
+            _end_stress(tid)
+    _stress_pending.sort()
+    while _stress_pending and _stress_pending[0] <= now and len(STRESS) < STRESS_SLOTS:
+        eligible = [t for t in txs if t["id"] not in STRESS and t["id"] not in _manual_ids
+                    and t["id"] not in _recent and not t["active_fault"] and (t["risk_score"] or 0) < 40]
+        if not eligible:
+            _stress_pending[0] = now + 5   # try again shortly
+            break
+        _stress_pending.pop(0)
+        tx = random.choice(eligible)
+        base = BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS}
+        kind = random.choice(("peak_load", "hot_spell", "moisture_creep"))
+        until = now + random.uniform(*STRESS_SECONDS)
+        # Stagger: if another episode would end at about the same time, run this one longer,
+        # so the slots never pause together and at least one transformer is always at risk.
+        if any(abs(s["until"] - until) < STRESS_STAGGER for s in STRESS.values()):
+            until = max(s["until"] for s in STRESS.values()) + STRESS_STAGGER + random.uniform(0, 30)
+        STRESS[tx["id"]] = {"kind": kind, "targets": _stress_targets(kind, base, tx["capacity_kva"]), "until": until}
+        _recent.append(tx["id"])
+        log.info("Stress episode: %s (%s) %s", tx["id"], tx["village"], kind)
 
 
 def _target(tx: dict) -> dict:
@@ -129,12 +155,13 @@ def ingest_reading(tx_id: str, reading: dict, tx: dict | None = None) -> dict:
 
 def inject_fault(tx_id: str, fault: str) -> None:
     db.update_row("transformers", "id", tx_id, {"active_fault": fault})
+    _end_stress(tx_id)
 
 
 def reset(tx_id: str) -> None:
     """Return a transformer to healthy readings immediately."""
     db.update_row("transformers", "id", tx_id, {"active_fault": None})
-    STRESS.pop(tx_id, None)
+    _end_stress(tx_id)
     base = BASELINES.get(tx_id)
     if base:
         ingest_reading(tx_id, dict(base))

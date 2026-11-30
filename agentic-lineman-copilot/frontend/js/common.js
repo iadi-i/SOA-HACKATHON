@@ -212,6 +212,20 @@ export function initShell(active, title) {
         <span><div class="brand-title">Bidyut Rakshak</div><div class="brand-sub">Predict. Prevent. Power on.</div></span></a>
       <nav class="nav" aria-label="Main">${NAV.map(([group, items]) => `${group ? `<div class="nav-label">${group}</div>` : ''}${items.map(([href, label, ic]) =>
         `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>
+      <div class="side-foot">
+        <a class="side-card" href="dashboard.html" title="Open the dashboard">
+          <div class="side-title"><span class="live-dot"></span>Fleet health</div>
+          <div class="health-bar" id="health-bar"><i class="h-ok"></i><i class="h-watch"></i><i class="h-crit"></i></div>
+          <div class="health-legend">
+            <span><b class="g" id="h-ok">–</b> healthy</span><span><b class="a" id="h-watch">–</b> watch</span><span><b class="r" id="h-crit">–</b> critical</span>
+          </div>
+        </a>
+        <a class="side-card" href="linemen.html" title="Open the field team">
+          <div class="side-title"><span class="live-dot"></span>Linemen on duty</div>
+          <div id="duty"><div class="duty-empty">Loading…</div></div>
+        </a>
+        <div class="side-note">TX-ELE-01 · TechXpress Hackathon 2026</div>
+      </div>
     </aside>
     <div class="scrim" id="scrim"></div>
     <div class="app-main">
@@ -239,12 +253,16 @@ export function initShell(active, title) {
   poll(async () => {
     latestStats = await api.stats()
     statsListeners.forEach((fn) => fn(latestStats))
+    renderHealth(latestStats)
     offline = false
   }, POLL_MS, () => {
     // No status box any more: warn once with a toast while the server is unreachable.
     if (!offline) toast('Cannot reach the server. Retrying…', 'error')
     offline = true
   })
+
+  // Linemen on duty (sidebar): on a job = has an open ticket.
+  poll(async () => renderDuty(await api.linemen()), POLL_MS * 2, () => {})
 
   // Toast whenever a new photo lands in the review queue, on any page.
   let seen = null
@@ -340,4 +358,33 @@ export function decisionAnimation(card, decision) {
       setTimeout(() => { card.remove(); done() }, REDUCED ? 0 : 480)
     }, REDUCED ? 300 : 1700)
   })
+}
+
+
+// ------------------------------------------------------------------ sidebar cards
+function renderHealth(s) {
+  const crit = s.critical || 0, watch = s.watch || 0, total = s.monitored || 0
+  const ok = Math.max(0, total - crit - watch)
+  const pct = (n) => (total ? (n / total) * 100 : 0)
+  const bar = $('#health-bar')
+  if (!bar) return
+  const [a, b, c] = bar.children
+  a.style.width = pct(ok) + '%'; b.style.width = pct(watch) + '%'; c.style.width = pct(crit) + '%'
+  bar.classList.toggle('alarm', crit > 0)
+  countUp($('#h-ok'), ok); countUp($('#h-watch'), watch); countUp($('#h-crit'), crit)
+}
+
+const LANG_LABEL = { odia: 'ଓଡ଼ିଆ', hindi: 'हिन्दी' }
+function renderDuty(list) {
+  const box = $('#duty')
+  if (!box) return
+  box.innerHTML = list.map((l) => {
+    const initials = esc(l.name.split(' ').map((p) => p[0]).join('').slice(0, 2))
+    const state = !l.linked ? ['off', 'Offline'] : l.open_tickets > 0 ? ['busy', `On job${l.open_tickets > 1 ? ` ·${l.open_tickets}` : ''}`] : ['free', 'Free']
+    return `<div class="duty-row">
+      <span class="duty-av">${initials}</span>
+      <span class="duty-who"><b>${esc(l.name)}</b><small>${esc(l.base_village)} · ${LANG_LABEL[l.language] || esc(l.language)}</small></span>
+      <span class="duty-state ${state[0]}" title="${!l.linked ? 'Not linked to Telegram yet' : l.open_tickets + ' open ticket(s)'}"><i></i>${state[1]}</span>
+    </div>`
+  }).join('') || '<div class="duty-empty">No linemen yet.</div>'
 }

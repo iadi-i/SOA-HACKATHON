@@ -71,7 +71,10 @@ def haversine_km(lat1, lng1, lat2, lng2) -> float:
 
 
 def nearest_lineman(tx: dict) -> tuple[dict, float]:
-    best = min(db.query_all("SELECT * FROM linemen"),
+    # Prefer linemen linked to Telegram, so someone who has left (unlinked) gets no new work.
+    everyone = db.query_all("SELECT * FROM linemen")
+    pool = [lm for lm in everyone if lm["telegram_chat_id"]] or everyone
+    best = min(pool,
                key=lambda lm: haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"]))
     return best, haversine_km(tx["lat"], tx["lng"], best["base_lat"], best["base_lng"])
 
@@ -188,6 +191,27 @@ def deliver_ticket(ticket_id: int, run_id: str | None = None) -> bool:
              f"({telegram_bot.state.get('last_error') or 'bot disabled'}). Ticket stays 'assigned'.",
              run_id, 4, t["transformer_id"], ticket_id)
     return False
+
+
+def reassign_open_tickets(from_id: int, to_id: int) -> int:
+    """Move a lineman's open work orders to another lineman (e.g. after he leaves the job).
+    Orders not yet done are re-sent in the new lineman's language; returns how many moved."""
+    src = db.query_one("SELECT * FROM linemen WHERE id = ?", (from_id,))
+    dst = db.query_one("SELECT * FROM linemen WHERE id = ?", (to_id,))
+    if not src or not dst or from_id == to_id:
+        raise ValueError("Choose two different linemen.")
+    moved = 0
+    for t in db.query_all("SELECT * FROM tickets WHERE lineman_id = ? AND status != 'closed'", (from_id,)):
+        db.update_row("tickets", "id", t["id"], {"lineman_id": to_id, "language": dst["language"],
+                                                 "telegram_sent": 0, "updated_at": db.now_iso()})
+        db.add_ticket_event(t["id"], "reassigned", f"{src['name']} → {dst['name']}")
+        log_step("Planner Agent", f"{t['wo_number']} reassigned from {src['name']} to {dst['name']}.",
+                 None, None, t["transformer_id"], t["id"])
+        if t["status"] in ("assigned", "awaiting_photo", "retake"):   # still needs field work: send it to him
+            db.set_ticket_status(t["id"], "assigned")
+            deliver_ticket(t["id"])
+        moved += 1
+    return moved
 
 
 # ---------------------------------------------------------- 5. Verification

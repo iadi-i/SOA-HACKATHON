@@ -39,6 +39,8 @@ export const api = {
     return request(`/api/tickets/${id}/simulate-photo`, { method: 'POST', form })
   },
   linemen: () => request('/api/linemen'),
+  unlinkLineman: (id) => request(`/api/linemen/${id}/unlink`, { method: 'POST' }),
+  reassignLineman: (id, to) => request(`/api/linemen/${id}/reassign`, { method: 'POST', body: { to_lineman_id: to } }),
   agentLog: (limit = 100) => request(`/api/agent-log?limit=${limit}`),
   queue: () => request('/api/queue'),
   stats: () => request('/api/stats'),

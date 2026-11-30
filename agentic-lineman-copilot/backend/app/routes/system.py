@@ -1,11 +1,11 @@
 """Linemen, agent log, planner queue, stats and reviewer login."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from .. import agents, database as db, storage, telegram_bot
-from ..auth import verify
+from ..auth import require_reviewer, verify
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -22,6 +22,28 @@ def list_linemen():
         r["open_tickets"] = db.query_one(
             "SELECT COUNT(*) n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (r["id"],))["n"]
     return rows
+
+
+class ReassignIn(BaseModel):
+    to_lineman_id: int
+
+
+@router.post("/linemen/{lineman_id}/unlink", dependencies=[Depends(require_reviewer)])
+def unlink_lineman(lineman_id: int):
+    """Supervisor removes a lineman's Telegram link (e.g. he left the job). He is told on Telegram first."""
+    result = telegram_bot.unlink_lineman(lineman_id, by="supervisor")
+    if result is None:
+        raise HTTPException(404, "Lineman not found")
+    return result
+
+
+@router.post("/linemen/{lineman_id}/reassign", dependencies=[Depends(require_reviewer)])
+def reassign_lineman_tickets(lineman_id: int, body: ReassignIn):
+    try:
+        moved = agents.reassign_open_tickets(lineman_id, body.to_lineman_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"moved": moved}
 
 
 @router.get("/agent-log")

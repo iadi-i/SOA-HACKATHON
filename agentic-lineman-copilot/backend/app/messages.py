@@ -108,6 +108,22 @@ REPLIES = {
         "en": "{wo}: Sent to an engineer for review.",
         "hi": "{wo}: समीक्षा के लिए इंजीनियर को भेजा गया।",
         "or": "{wo}: ସମୀକ୍ଷା ପାଇଁ ଇଞ୍ଜିନିୟରଙ୍କ ପାଖକୁ ପଠାଗଲା।"},
+    "stop_confirm": {
+        "en": "Do you want to unlink this phone? You will stop receiving work orders. Tap YES to confirm or NO to stay linked.",
+        "hi": "क्या आप इस फोन को अनलिंक करना चाहते हैं? आपको काम के आदेश मिलना बंद हो जाएगा। पुष्टि के लिए YES दबाएँ, जुड़े रहने के लिए NO।",
+        "or": "ଆପଣ ଏହି ଫୋନ୍ ଅନଲିଙ୍କ କରିବାକୁ ଚାହାଁନ୍ତି କି? ଆପଣଙ୍କୁ ଆଉ କାମ ଆଦେଶ ଆସିବ ନାହିଁ। ନିଶ୍ଚିତ କରିବାକୁ YES ଦବାନ୍ତୁ, ଯୋଡ଼ି ରହିବାକୁ NO।"},
+    "unlinked": {
+        "en": "You are unlinked. No more work orders will come here. Thank you for your service! Press /start any time to join again.",
+        "hi": "आप अनलिंक हो गए हैं। अब यहाँ काम के आदेश नहीं आएँगे। आपकी सेवा के लिए धन्यवाद! फिर से जुड़ने के लिए कभी भी /start दबाएँ।",
+        "or": "ଆପଣ ଅନଲିଙ୍କ ହୋଇଗଲେ। ଏଠାକୁ ଆଉ କାମ ଆଦେଶ ଆସିବ ନାହିଁ। ଆପଣଙ୍କ ସେବା ପାଇଁ ଧନ୍ୟବାଦ! ପୁଣି ଯୋଡ଼ିବାକୁ ଯେକୌଣସି ସମୟରେ /start ଦବାନ୍ତୁ।"},
+    "stop_cancelled": {
+        "en": "OK, you are still linked. Work orders will keep coming here.",
+        "hi": "ठीक है, आप जुड़े हुए हैं। काम के आदेश यहीं आते रहेंगे।",
+        "or": "ଠିକ୍ ଅଛି, ଆପଣ ଯୋଡ଼ି ହୋଇ ରହିଛନ୍ତି। କାମ ଆଦେଶ ଏଠାକୁ ଆସୁଥିବ।"},
+    "removed_by_supervisor": {
+        "en": "Your phone was unlinked by the supervisor. No more work orders will come here. Press /start if you need to join again.",
+        "hi": "सुपरवाइज़र ने आपका फोन अनलिंक कर दिया है। अब यहाँ काम के आदेश नहीं आएँगे। फिर से जुड़ने के लिए /start दबाएँ।",
+        "or": "ସୁପରଭାଇଜର ଆପଣଙ୍କ ଫୋନ୍ ଅନଲିଙ୍କ କରିଛନ୍ତି। ଏଠାକୁ ଆଉ କାମ ଆଦେଶ ଆସିବ ନାହିଁ। ପୁଣି ଯୋଡ଼ିବାକୁ /start ଦବାନ୍ତୁ।"},
     "unknown_user": {
         "en": "Hello! I could not match you to a lineman. Send /start followed by your lineman ID, e.g. /start 1\n{roster}",
         "hi": "नमस्ते! आप किसी लाइनमैन से मेल नहीं खाए। अपना लाइनमैन ID लिखकर /start भेजें, जैसे /start 1\n{roster}",

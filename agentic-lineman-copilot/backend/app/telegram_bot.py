@@ -7,6 +7,7 @@ demo still works through POST /api/tickets/{id}/simulate-photo.
 """
 import logging
 import threading
+import time
 
 import requests
 
@@ -45,10 +46,41 @@ def _call(method: str, http_timeout: float = 15, **params) -> dict | None:
         return None
 
 
-def send_message(chat_id: int | None, text: str) -> bool:
+def send_message(chat_id: int | None, text: str, reply_markup: dict | None = None) -> bool:
     if not chat_id:
         return False
-    return _call("sendMessage", chat_id=chat_id, text=text[:4000]) is not None
+    params = {"chat_id": chat_id, "text": text[:4000]}
+    if reply_markup:
+        params["reply_markup"] = reply_markup
+    return _call("sendMessage", **params) is not None
+
+
+YES_NO_KEYBOARD = {"keyboard": [[{"text": "✅ YES"}, {"text": "❌ NO"}]], "resize_keyboard": True, "one_time_keyboard": True}
+REMOVE_KEYBOARD = {"remove_keyboard": True}
+YES_WORDS = {"yes", "y", "✅ yes", "haan", "ha", "हाँ", "हां", "ହଁ"}
+NO_WORDS = {"no", "n", "❌ no", "nahi", "नहीं", "ନା"}
+STOP_CONFIRM_SECONDS = 300
+_pending_stop: dict[int, float] = {}   # chat_id -> time /stop was sent, waiting for YES / NO
+
+
+def unlink_lineman(lineman_id: int, by: str = "lineman") -> dict | None:
+    """Disconnect a lineman's Telegram chat. `by` is "lineman" (/stop) or "supervisor" (web button).
+    Returns {name, was_linked, open_tickets}, or None if there is no such lineman."""
+    lm = db.query_one("SELECT * FROM linemen WHERE id = ?", (lineman_id,))
+    if not lm:
+        return None
+    chat_id = lm["telegram_chat_id"]
+    open_n = db.query_one("SELECT COUNT(*) AS n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (lineman_id,))["n"]
+    if chat_id:
+        if by == "supervisor":   # tell him before the chat id is forgotten
+            send_message(chat_id, messages.reply("removed_by_supervisor", lm["language"]), REMOVE_KEYBOARD)
+        db.update_row("linemen", "id", lineman_id, {"telegram_chat_id": None, "linked_at": None})
+        _pending_stop.pop(chat_id, None)
+        who = "sent /stop" if by == "lineman" else "was unlinked by the supervisor"
+        extra = f" {open_n} open work order(s) need a new lineman." if open_n else ""
+        db.execute("INSERT INTO agent_log (agent, message, created_at) VALUES (?,?,?)",
+                   ("Telegram", f"{lm['name']} {who}; Telegram unlinked.{extra}", db.now_iso()))
+    return {"name": lm["name"], "was_linked": bool(chat_id), "open_tickets": open_n}
 
 
 def download_file(file_id: str) -> bytes | None:
@@ -131,6 +163,28 @@ def _handle_photo(chat_id: int, msg: dict) -> None:
     send_message(chat_id, messages.reply("photo_received", lineman["language"]))
 
 
+def _handle_stop(chat_id: int) -> None:
+    """/stop: ask the lineman to confirm before unlinking (a mis-tap must not cut him off)."""
+    lineman = _lineman_by_chat(chat_id)
+    if not lineman:
+        send_message(chat_id, "This phone is not linked to any lineman. Press /start to link it.", REMOVE_KEYBOARD)
+        return
+    _pending_stop[chat_id] = time.time()
+    send_message(chat_id, messages.reply("stop_confirm", lineman["language"]), YES_NO_KEYBOARD)
+
+
+def _handle_stop_answer(chat_id: int, yes: bool) -> None:
+    asked = _pending_stop.pop(chat_id, None)
+    lineman = _lineman_by_chat(chat_id)
+    if not lineman:
+        return
+    if not yes or asked is None or time.time() - asked > STOP_CONFIRM_SECONDS:
+        send_message(chat_id, messages.reply("stop_cancelled", lineman["language"]), REMOVE_KEYBOARD)
+        return
+    unlink_lineman(lineman["id"], by="lineman")
+    send_message(chat_id, messages.reply("unlinked", lineman["language"]), REMOVE_KEYBOARD)
+
+
 def _handle_update(upd: dict) -> None:
     msg = upd.get("message") or upd.get("edited_message")
     if not msg or "chat" not in msg:
@@ -142,6 +196,10 @@ def _handle_update(upd: dict) -> None:
     if text.startswith("/start"):
         parts = text.split(maxsplit=1)
         _handle_start(chat_id, first_name, parts[1].strip() if len(parts) > 1 else "")
+    elif text.split(maxsplit=1)[:1] in (["/stop"], ["/leave"], ["/unlink"]):
+        _handle_stop(chat_id)
+    elif chat_id in _pending_stop and text.lower() in YES_WORDS | NO_WORDS:
+        _handle_stop_answer(chat_id, text.lower() in YES_WORDS)
     elif msg.get("photo") or (msg.get("document", {}).get("mime_type", "").startswith("image/")):
         _handle_photo(chat_id, msg)
     else:

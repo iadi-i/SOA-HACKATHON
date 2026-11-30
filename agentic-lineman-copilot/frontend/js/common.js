@@ -212,7 +212,6 @@ export function initShell(active, title) {
         <span><div class="brand-title">Bidyut Rakshak</div><div class="brand-sub">Predict. Prevent. Power on.</div></span></a>
       <nav class="nav" aria-label="Main">${NAV.map(([group, items]) => `${group ? `<div class="nav-label">${group}</div>` : ''}${items.map(([href, label, ic]) =>
         `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>
-      <div class="sidebar-foot"><div class="status-list" id="statusbar"><span class="st">Connecting…</span></div></div>
     </aside>
     <div class="scrim" id="scrim"></div>
     <div class="app-main">
@@ -236,11 +235,16 @@ export function initShell(active, title) {
   $('.menu-btn', app).onclick = () => document.body.classList.add('nav-open')
   $('#scrim', app).onclick = closeNav
 
+  let offline = false
   poll(async () => {
     latestStats = await api.stats()
-    renderStatus(latestStats)
     statsListeners.forEach((fn) => fn(latestStats))
-  }, POLL_MS, () => { $('#statusbar').innerHTML = '<span class="st bad">Backend unreachable</span>' })
+    offline = false
+  }, POLL_MS, () => {
+    // No status box any more: warn once with a toast while the server is unreachable.
+    if (!offline) toast('Cannot reach the server. Retrying…', 'error')
+    offline = true
+  })
 
   // Toast whenever a new photo lands in the review queue, on any page.
   let seen = null
@@ -256,14 +260,6 @@ export function initShell(active, title) {
   })
 }
 
-function renderStatus(s) {
-  const tg = s.telegram
-  const tgHtml = tg.enabled
-    ? `<span class="st ${tg.running && !tg.last_error ? 'ok' : 'warn'}">Telegram ${tg.bot_username ? '@' + esc(tg.bot_username) : ''} ${tg.running ? '' : '(starting)'}${tg.last_error ? ' (' + esc(tg.last_error) + ')' : ''}</span>`
-    : '<span class="st warn">Telegram off · use photo upload</span>'
-  $('#statusbar').innerHTML = `<span class="st ok">Backend live</span>${tgHtml}
-    <span class="st ok">${esc(s.storage.database)}</span><span class="st ${s.linemen_linked ? 'ok' : 'warn'}">Linemen linked: ${s.linemen_linked}/3</span>`
-}
 
 // ------------------------------------------------------------------ motion helpers
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches

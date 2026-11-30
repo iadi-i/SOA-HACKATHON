@@ -208,7 +208,7 @@ export function initShell(active, title) {
   const app = Object.assign(document.createElement('div'), { className: 'app' })
   app.innerHTML = `
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true">⚡</span>
+      <a class="brand" href="index.html"><img class="brand-icon" src="img/logo.svg" alt="" width="40" height="40">
         <span><div class="brand-title">Bidyut Rakshak</div><div class="brand-sub">Predict. Prevent. Power on.</div></span></a>
       <nav class="nav" aria-label="Main">${NAV.map(([group, items]) => `${group ? `<div class="nav-label">${group}</div>` : ''}${items.map(([href, label, ic]) =>
         `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>

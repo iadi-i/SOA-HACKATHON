@@ -121,14 +121,9 @@ p { line-height: 1.6; }
 }
 .brand { display: flex; align-items: center; gap: 11px; color: var(--text); padding: 4px 6px; }
 .brand:hover { text-decoration: none; }
-.brand-icon {
-  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, var(--accent-strong), var(--accent-2)); color: #fff; font-size: 1.2rem;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
-}
+.brand-icon { width: 40px; height: 40px; flex-shrink: 0; display: block; }  /* img/logo.svg: shield + bolt */
 .brand-title { font-weight: 700; line-height: 1.15; font-size: .98rem; }
-.brand-sub { font-size: .72rem; color: var(--accent); margin-top: 2px; font-weight: 600; letter-spacing: .01em; }
+.brand-sub { font-size: .7rem; color: var(--accent); margin-top: 2px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 
 .nav { display: flex; flex-direction: column; gap: 3px; }
 .nav-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); padding: 6px 10px 4px; }
@@ -507,7 +502,7 @@ body::before {
 
 /* brand icon glow + critical row pulse + status count pop */
 .brand-icon { animation: brandglow 3.2s ease-in-out infinite; }
-@keyframes brandglow { 0%, 100% { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 6px 26px color-mix(in srgb, var(--accent-2) 45%, transparent); } }
+@keyframes brandglow { 0%, 100% { filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent)); } 50% { filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--accent-2) 55%, transparent)); } }
 tr.crit td:first-child { animation: critpulse 1.8s ease-in-out infinite; }
 @keyframes critpulse { 0%, 100% { box-shadow: inset 3px 0 0 var(--red); } 50% { box-shadow: inset 6px 0 0 var(--red); } }
 .badge.b-red { animation: badgepulse 2s ease-in-out infinite; }

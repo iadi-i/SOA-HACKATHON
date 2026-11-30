@@ -11,7 +11,7 @@ import time
 
 import requests
 
-from . import database as db, messages
+from . import database as db, messages, tts
 from .config import TELEGRAM_BOT_TOKEN
 
 log = logging.getLogger("telegram")
@@ -55,6 +55,46 @@ def send_message(chat_id: int | None, text: str, reply_markup: dict | None = Non
     return _call("sendMessage", **params) is not None
 
 
+def send_voice(chat_id: int | None, audio: bytes, fmt: str) -> bool:
+    """Upload a voice note (OGG/Opus or MP3); Telegram shows it as a playable voice message."""
+    if not chat_id or not state["enabled"]:
+        return False
+    name, mime = ("voice.ogg", "audio/ogg") if fmt == "ogg" else ("voice.mp3", "audio/mpeg")
+    try:
+        r = requests.post(f"{API}/sendVoice", data={"chat_id": chat_id}, files={"voice": (name, audio, mime)}, timeout=30)
+        data = r.json()
+        if not data.get("ok"):
+            log.warning("Telegram sendVoice failed: %s", data.get("description"))
+            return False
+        return True
+    except (requests.RequestException, ValueError) as e:
+        log.warning("Telegram sendVoice error: %s", type(e).__name__)
+        return False
+
+
+def send_voice_later(chat_id: int | None, text: str, language: str | None) -> None:
+    """Speak `text` in the lineman's language and send it right after the text message.
+    Runs in a background thread so the bot never waits on speech synthesis."""
+    code = messages.LANG_CODE.get(language or "", "en")
+    if not chat_id or not tts.available(code):
+        return
+
+    def work():
+        audio = tts.speak(text, code)
+        if audio:
+            send_voice(chat_id, *audio)
+    threading.Thread(target=work, name="voice", daemon=True).start()
+
+
+def say(chat_id: int | None, key: str, language: str | None, reply_markup: dict | None = None, **kw) -> bool:
+    """Send a bot reply as text and as a voice message, in the lineman's chosen language."""
+    text = messages.reply(key, language, **kw)
+    ok = send_message(chat_id, text, reply_markup)
+    if ok:
+        send_voice_later(chat_id, text, language)
+    return ok
+
+
 YES_NO_KEYBOARD = {"keyboard": [[{"text": "✅ YES"}, {"text": "❌ NO"}]], "resize_keyboard": True, "one_time_keyboard": True}
 REMOVE_KEYBOARD = {"remove_keyboard": True}
 YES_WORDS = {"yes", "y", "✅ yes", "haan", "ha", "हाँ", "हां", "ହଁ"}
@@ -73,7 +113,7 @@ def unlink_lineman(lineman_id: int, by: str = "lineman") -> dict | None:
     open_n = db.query_one("SELECT COUNT(*) AS n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (lineman_id,))["n"]
     if chat_id:
         if by == "supervisor":   # tell him before the chat id is forgotten
-            send_message(chat_id, messages.reply("removed_by_supervisor", lm["language"]), REMOVE_KEYBOARD)
+            say(chat_id, "removed_by_supervisor", messages.lang_of(lm), REMOVE_KEYBOARD)
         db.update_row("linemen", "id", lineman_id, {"telegram_chat_id": None, "linked_at": None})
         _pending_stop.pop(chat_id, None)
         who = "sent /stop" if by == "lineman" else "was unlinked by the supervisor"
@@ -126,9 +166,24 @@ def _handle_start(chat_id: int, first_name: str, arg: str) -> None:
         return
 
     _link(lineman, chat_id)
-    send_message(chat_id, messages.reply("welcome", lineman["language"], name=lineman["name"].split()[0]))
+    # Ask which language he wants; the welcome and any waiting work orders follow his choice.
+    send_message(chat_id, messages.CHOOSE_LANGUAGE, messages.LANG_KEYBOARD)
 
-    # Deliver any work orders that were waiting because he was not linked yet.
+
+def _set_language(chat_id: int, code: str) -> None:
+    """He tapped ଓଡ଼ିଆ / हिन्दी / English: save it, welcome him in it, deliver waiting work."""
+    lineman = _lineman_by_chat(chat_id)
+    if not lineman:
+        send_message(chat_id, "Please press Start (/start) first so I know who you are.", REMOVE_KEYBOARD)
+        return
+    name = messages.CODE_NAME[code]
+    db.update_row("linemen", "id", lineman["id"], {"chat_lang": code})
+    # open work orders switch language too, so the next message and voice match his choice
+    db.execute("UPDATE tickets SET language = ? WHERE lineman_id = ? AND status != 'closed'", (name, lineman["id"]))
+    db.execute("INSERT INTO agent_log (agent, message, created_at) VALUES (?,?,?)",
+               ("Telegram", f"{lineman['name']} chose {name.title()} for messages and voice.", db.now_iso()))
+    say(chat_id, "welcome", name, REMOVE_KEYBOARD, name=lineman["name"].split()[0])
+
     from . import agents  # local import avoids a circular import at module load
     for t in db.query_all("SELECT id FROM tickets WHERE lineman_id = ? AND status = 'assigned'", (lineman["id"],)):
         agents.deliver_ticket(t["id"])
@@ -142,7 +197,7 @@ def _handle_photo(chat_id: int, msg: dict) -> None:
     from . import agents
     ticket = agents.latest_ticket_awaiting_photo(lineman["id"])
     if not ticket:
-        send_message(chat_id, messages.reply("no_ticket", lineman["language"]))
+        say(chat_id, "no_ticket", messages.lang_of(lineman))
         return
 
     if msg.get("photo"):
@@ -160,7 +215,7 @@ def _handle_photo(chat_id: int, msg: dict) -> None:
     except ValueError as e:
         send_message(chat_id, f"Photo rejected: {e}")
         return
-    send_message(chat_id, messages.reply("photo_received", lineman["language"]))
+    say(chat_id, "photo_received", messages.lang_of(lineman))
 
 
 def _handle_stop(chat_id: int) -> None:
@@ -170,7 +225,7 @@ def _handle_stop(chat_id: int) -> None:
         send_message(chat_id, "This phone is not linked to any lineman. Press /start to link it.", REMOVE_KEYBOARD)
         return
     _pending_stop[chat_id] = time.time()
-    send_message(chat_id, messages.reply("stop_confirm", lineman["language"]), YES_NO_KEYBOARD)
+    say(chat_id, "stop_confirm", messages.lang_of(lineman), YES_NO_KEYBOARD)
 
 
 def _handle_stop_answer(chat_id: int, yes: bool) -> None:
@@ -179,10 +234,10 @@ def _handle_stop_answer(chat_id: int, yes: bool) -> None:
     if not lineman:
         return
     if not yes or asked is None or time.time() - asked > STOP_CONFIRM_SECONDS:
-        send_message(chat_id, messages.reply("stop_cancelled", lineman["language"]), REMOVE_KEYBOARD)
+        say(chat_id, "stop_cancelled", messages.lang_of(lineman), REMOVE_KEYBOARD)
         return
     unlink_lineman(lineman["id"], by="lineman")
-    send_message(chat_id, messages.reply("unlinked", lineman["language"]), REMOVE_KEYBOARD)
+    say(chat_id, "unlinked", messages.lang_of(lineman), REMOVE_KEYBOARD)
 
 
 def _handle_update(upd: dict) -> None:
@@ -198,6 +253,10 @@ def _handle_update(upd: dict) -> None:
         _handle_start(chat_id, first_name, parts[1].strip() if len(parts) > 1 else "")
     elif text.split(maxsplit=1)[:1] in (["/stop"], ["/leave"], ["/unlink"]):
         _handle_stop(chat_id)
+    elif text.split(maxsplit=1)[:1] == ["/language"]:
+        send_message(chat_id, messages.CHOOSE_LANGUAGE, messages.LANG_KEYBOARD)
+    elif text in messages.LANG_BUTTONS:
+        _set_language(chat_id, messages.LANG_BUTTONS[text])
     elif chat_id in _pending_stop and text.lower() in YES_WORDS | NO_WORDS:
         _handle_stop_answer(chat_id, text.lower() in YES_WORDS)
     elif msg.get("photo") or (msg.get("document", {}).get("mime_type", "").startswith("image/")):
@@ -205,7 +264,7 @@ def _handle_update(upd: dict) -> None:
     else:
         lm = _lineman_by_chat(chat_id)
         if lm:
-            send_message(chat_id, messages.reply("send_photo", lm["language"]))
+            say(chat_id, "send_photo", messages.lang_of(lm))
         else:
             send_message(chat_id, "Namaskar! Please press Start (/start) to link your account.")
 

@@ -376,7 +376,7 @@ function renderHealth(s) {
   countUp($('#h-ok'), ok); countUp($('#h-watch'), watch); countUp($('#h-crit'), crit)
 }
 
-const LANG_LABEL = { odia: 'ଓଡ଼ିଆ', hindi: 'हिन्दी' }
+const LANG_LABEL = { odia: 'ଓଡ଼ିଆ', hindi: 'हिन्दी', english: 'English' }
 function renderDuty(list) {
   const box = $('#duty')
   if (!box) return

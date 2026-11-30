@@ -93,7 +93,7 @@ function workOrderHtml(t) {
     ['Consumers served', t.transformer?.consumers_served], ['Likely fault', t.likely_fault],
     ['Risk at creation', `${Math.round(t.risk_at_creation)} / 100`], ['Assigned lineman', t.lineman?.name],
   ]
-  const local = t.messages?.[t.language === 'hindi' ? 'hi' : 'or'] || ''
+  const local = t.messages?.[{ hindi: 'hi', odia: 'or', english: 'en' }[t.language] || 'or'] || ''
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.wo_number)}</title>
 <style>body{font-family:system-ui,sans-serif;padding:32px;color:#111}table{border-collapse:collapse;width:100%;margin:16px 0}
 td{border:1px solid #ccc;padding:8px}td:first-child{font-weight:600;width:200px;background:#f4f6f8}.msg{white-space:pre-wrap;border:1px solid #ccc;padding:12px;border-radius:6px}</style>

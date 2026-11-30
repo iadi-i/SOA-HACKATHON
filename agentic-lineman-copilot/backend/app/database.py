@@ -159,10 +159,16 @@ def init_db() -> None:
         # backend connects as the table owner, which RLS does not restrict.
         statements += [f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY" for t in TABLES]
 
+    if IS_PG:  # migration: language each lineman picked in Telegram ('or' / 'hi' / 'en')
+        statements.append("ALTER TABLE linemen ADD COLUMN IF NOT EXISTS chat_lang TEXT")
+
     def run(c):
         for s in statements:
             c.execute(s)
         if not IS_PG:
+            cols = [r[1] for r in c.execute("PRAGMA table_info(linemen)").fetchall()]
+            if "chat_lang" not in cols:
+                c.execute("ALTER TABLE linemen ADD COLUMN chat_lang TEXT")
             c.commit()
     _run(run)
     log.info("Database ready: %s", "Supabase Postgres" if IS_PG else f"SQLite {DB_PATH}")

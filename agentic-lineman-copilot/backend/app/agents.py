@@ -146,7 +146,7 @@ def work_order_agent(tx: dict, ev: dict, plan: dict, run_id: str) -> int:
     tid = db.execute(
         "INSERT INTO tickets (transformer_id, lineman_id, priority, likely_fault, risk_at_creation, tools_and_spares,"
         " language, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (tx["id"], lm_id, prio, fault, ev["risk_score"], json.dumps(tools), lm["language"], "assigned", now, now))
+        (tx["id"], lm_id, prio, fault, ev["risk_score"], json.dumps(tools), messages.lang_of(lm), "assigned", now, now))
     wo = f"WO-{datetime.now():%Y%m%d}-{tid:04d}"
     db.update_row("tickets", "id", tid, {"wo_number": wo})
     db.add_ticket_event(tid, "created", f"{wo} {prio} {fault}")
@@ -174,7 +174,8 @@ def deliver_ticket(ticket_id: int, run_id: str | None = None) -> bool:
     lm = db.query_one("SELECT * FROM linemen WHERE id = ?", (t["lineman_id"],))
     texts = json.loads(t["messages_json"] or "{}")
     code = messages.LANG_CODE.get(t["language"], "en")
-    body = f"🔧 {t['wo_number']} ({t['priority']})\n\n{texts.get(code, '')}\n\n— English —\n{texts.get('en', '')}"
+    # Only the language he chose: text first, then the same instruction as a voice message.
+    body = f"🔧 {t['wo_number']} ({t['priority']})\n\n{texts.get(code) or texts.get('en', '')}"
 
     if not lm or not lm["telegram_chat_id"]:
         log_step("Messaging Agent", f"⚠ {lm['name'] if lm else 'Lineman'} has not linked Telegram yet. "
@@ -182,10 +183,11 @@ def deliver_ticket(ticket_id: int, run_id: str | None = None) -> bool:
                  run_id, 4, t["transformer_id"], ticket_id)
         return False
     if telegram_bot.send_message(lm["telegram_chat_id"], body):
+        telegram_bot.send_voice_later(lm["telegram_chat_id"], texts.get(code) or texts.get("en", ""), t["language"])
         db.update_row("tickets", "id", ticket_id, {"telegram_sent": 1})
         db.set_ticket_status(ticket_id, "awaiting_photo")
         log_step("Messaging Agent", f"Sent {t['wo_number']} to {lm['name']} on Telegram in "
-                 f"{t['language'].title()} + English.", run_id, 4, t["transformer_id"], ticket_id)
+                 f"{t['language'].title()} (text + voice).", run_id, 4, t["transformer_id"], ticket_id)
         return True
     log_step("Messaging Agent", f"⚠ Telegram send failed for {t['wo_number']} "
              f"({telegram_bot.state.get('last_error') or 'bot disabled'}). Ticket stays 'assigned'.",
@@ -202,7 +204,7 @@ def reassign_open_tickets(from_id: int, to_id: int) -> int:
         raise ValueError("Choose two different linemen.")
     moved = 0
     for t in db.query_all("SELECT * FROM tickets WHERE lineman_id = ? AND status != 'closed'", (from_id,)):
-        db.update_row("tickets", "id", t["id"], {"lineman_id": to_id, "language": dst["language"],
+        db.update_row("tickets", "id", t["id"], {"lineman_id": to_id, "language": messages.lang_of(dst),
                                                  "telegram_sent": 0, "updated_at": db.now_iso()})
         db.add_ticket_event(t["id"], "reassigned", f"{src['name']} → {dst['name']}")
         log_step("Planner Agent", f"{t['wo_number']} reassigned from {src['name']} to {dst['name']}.",
@@ -264,7 +266,7 @@ def verification_agent(ticket_id: int, image: bytes, source: str = "telegram", c
 def apply_review(ticket_id: int, decision: str, note: str = "") -> dict:
     t = db.query_one("SELECT * FROM tickets WHERE id = ?", (ticket_id,))
     lm = db.query_one("SELECT * FROM linemen WHERE id = ?", (t["lineman_id"],))
-    lang = lm["language"] if lm else None
+    lang = messages.lang_of(lm) if lm else None
     wo = t["wo_number"]
     if decision == "approve":
         db.set_ticket_status(ticket_id, "closed", reviewer_note=note)
@@ -278,6 +280,8 @@ def apply_review(ticket_id: int, decision: str, note: str = "") -> dict:
         db.set_ticket_status(ticket_id, "escalated", reviewer_note=note)
         text = messages.reply("escalated", lang, wo=wo) + (f"\n\nNote: {note}" if note else "")
     sent = telegram_bot.send_message(lm["telegram_chat_id"] if lm else None, text)
+    if sent:
+        telegram_bot.send_voice_later(lm["telegram_chat_id"], text, lang)
     done = {"approve": "approved", "reject": "rejected", "escalate": "escalated"}[decision]
     log_step("Reviewer", f"{wo} {done} by human reviewer" + (f" ('{note}')" if note else "")
              + ("; lineman notified on Telegram." if sent else "; lineman not reachable on Telegram."),

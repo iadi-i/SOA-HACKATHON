@@ -9,7 +9,23 @@ Keys: "en", "hi", "or" (ISO 639-1 for Odia). Lineman.language "odia" -> "or",
 # ---------------------------------------------------------------------------
 """
 
-LANG_CODE = {"odia": "or", "hindi": "hi"}
+LANG_CODE = {"odia": "or", "hindi": "hi", "english": "en"}
+CODE_NAME = {"or": "odia", "hi": "hindi", "en": "english"}
+
+# Buttons shown when a lineman links Telegram (or sends /language).
+LANG_BUTTONS = {"ଓଡ଼ିଆ": "or", "हिन्दी": "hi", "English": "en"}
+LANG_KEYBOARD = {"keyboard": [[{"text": t} for t in LANG_BUTTONS]], "resize_keyboard": True, "one_time_keyboard": True}
+CHOOSE_LANGUAGE = ("ଦୟାକରି ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ।\n"
+                   "कृपया अपनी भाषा चुनें।\n"
+                   "Please choose your language.\n\n"
+                   "Work orders will come in this language, as text and voice.")
+
+
+def lang_of(lineman: dict | None) -> str:
+    """Language name for a lineman: the one he picked in Telegram, else his default."""
+    if not lineman:
+        return "english"
+    return CODE_NAME.get(lineman.get("chat_lang") or "") or lineman.get("language") or "english"
 
 VILLAGE_LOCAL = {
     "Khordha":  {"hi": "खोरधा",  "or": "ଖୋର୍ଦ୍ଧା"},
@@ -20,6 +36,49 @@ VILLAGE_LOCAL = {
     "Begunia":  {"hi": "बेगुनिया", "or": "ବେଗୁନିଆ"},
     "Bolagarh": {"hi": "बोलगढ़",  "or": "ବୋଲଗଡ଼"},
     "Chandaka": {"hi": "चंदका",  "or": "ଚନ୍ଦକା"},
+    # Bhubaneswar localities (local script so the text, and the voice reading it, sound natural)
+    "Saheed Nagar": {"hi": "शहीद नगर", "or": "ଶହୀଦ ନଗର"},
+    "Patia": {"hi": "पटिया", "or": "ପାଟିଆ"},
+    "Chandrasekharpur": {"hi": "चंद्रशेखरपुर", "or": "ଚନ୍ଦ୍ରଶେଖରପୁର"},
+    "Nayapalli": {"hi": "नयापल्ली", "or": "ନୟାପଲ୍ଲୀ"},
+    "Old Town": {"hi": "ओल्ड टाउन", "or": "ପୁରୁଣା ସହର"},
+    "Rasulgarh": {"hi": "रसूलगढ़", "or": "ରସୁଲଗଡ଼"},
+    "Khandagiri": {"hi": "खंडगिरि", "or": "ଖଣ୍ଡଗିରି"},
+    "Baramunda": {"hi": "बारामुंडा", "or": "ବରମୁଣ୍ଡା"},
+    "Jaydev Vihar": {"hi": "जयदेव विहार", "or": "ଜୟଦେବ ବିହାର"},
+    "Mancheswar": {"hi": "मंचेश्वर", "or": "ମଞ୍ଚେଶ୍ୱର"},
+    "Ashok Nagar": {"hi": "अशोक नगर", "or": "ଅଶୋକ ନଗର"},
+    "Ghatikia": {"hi": "घाटिकिया", "or": "ଘାଟିକିଆ"},
+    "Sundarpada": {"hi": "सुंदरपदा", "or": "ସୁନ୍ଦରପଦା"},
+    "Tamando": {"hi": "तमांडो", "or": "ତମାଣ୍ଡୋ"},
+    "Dumduma": {"hi": "डुमडुमा", "or": "ଡୁମଡୁମା"},
+    "Pokhariput": {"hi": "पोखरीपुट", "or": "ପୋଖରୀପୁଟ"},
+    "Laxmisagar": {"hi": "लक्ष्मीसागर", "or": "ଲକ୍ଷ୍ମୀସାଗର"},
+    "Bomikhal": {"hi": "बोमिखाल", "or": "ବୋମିଖାଲ"},
+    "Palasuni": {"hi": "पलासुनी", "or": "ପଲାସୁଣି"},
+    "VSS Nagar": {"hi": "वीएसएस नगर", "or": "ଭିଏସଏସ ନଗର"},
+    "Acharya Vihar": {"hi": "आचार्य विहार", "or": "ଆଚାର୍ଯ୍ୟ ବିହାର"},
+    "IRC Village": {"hi": "आईआरसी विलेज", "or": "ଆଇଆରସି ଭିଲେଜ"},
+    "Bapuji Nagar": {"hi": "बापूजी नगर", "or": "ବାପୁଜୀ ନଗର"},
+    "Kharavela Nagar": {"hi": "खारवेल नगर", "or": "ଖାରବେଳ ନଗର"},
+    "Sailashree Vihar": {"hi": "शैलश्री विहार", "or": "ଶୈଳଶ୍ରୀ ବିହାର"},
+    "Infocity": {"hi": "इन्फोसिटी", "or": "ଇନଫୋସିଟି"},
+    "Nandankanan": {"hi": "नंदनकानन", "or": "ନନ୍ଦନକାନନ"},
+    "Uttara": {"hi": "उत्तरा", "or": "ଉତ୍ତରା"},
+    "Lingipur": {"hi": "लिंगीपुर", "or": "ଲିଙ୍ଗିପୁର"},
+    "Gothapatna": {"hi": "गोठपटना", "or": "ଗୋଠପାଟଣା"},
+    "Andharua": {"hi": "अंधारुआ", "or": "ଅନ୍ଧାରୁଆ"},
+    "Damana": {"hi": "दमना", "or": "ଦମଣା"},
+    "Raghunathpur": {"hi": "रघुनाथपुर", "or": "ରଘୁନାଥପୁର"},
+    "Kalpana Square": {"hi": "कल्पना चौक", "or": "କଳ୍ପନା ଛକ"},
+    "Sampur": {"hi": "सम्पुर", "or": "ସମ୍ପୁର"},
+    "Jharpada": {"hi": "झारपड़ा", "or": "ଝାରପଡ଼ା"},
+    "Satya Nagar": {"hi": "सत्य नगर", "or": "ସତ୍ୟ ନଗର"},
+    "Bhimatangi": {"hi": "भीमटांगी", "or": "ଭୀମଟାଙ୍ଗି"},
+    "Chintamaniswar": {"hi": "चिंतामणीश्वर", "or": "ଚିନ୍ତାମଣିଶ୍ୱର"},
+    "Aiginia": {"hi": "आईगिनिया", "or": "ଆଇଗିଣିଆ"},
+    "Jagamara": {"hi": "जगमारा", "or": "ଜଗମରା"},
+    "Siripur": {"hi": "सिरीपुर", "or": "ସିରିପୁର"},
 }
 
 # What the lineman is told about the fault.
@@ -81,9 +140,9 @@ WHEN = {
 # Bot replies.
 REPLIES = {
     "welcome": {
-        "en": "Namaskar {name}! You are linked to Agentic Lineman Copilot. Work orders will arrive here. After a repair, send a photo of the work.",
-        "hi": "नमस्कार {name}! आप एजेंटिक लाइनमैन कोपायलट से जुड़ गए हैं। काम के आदेश यहीं आएँगे। मरम्मत के बाद काम की फोटो भेजें।",
-        "or": "ନମସ୍କାର {name}! ଆପଣ ଏଜେଣ୍ଟିକ୍ ଲାଇନମ୍ୟାନ କୋପାଇଲଟ୍ ସହ ଯୋଡ଼ି ହୋଇଗଲେ। କାମ ଆଦେଶ ଏଠାରେ ଆସିବ। ମରାମତି ପରେ କାମର ଫଟୋ ପଠାନ୍ତୁ।"},
+        "en": "Namaskar {name}! You are linked to Bidyut Rakshak. Work orders will arrive here as text and voice. After a repair, send a photo of the work. Send /language to change language, /stop to unlink.",
+        "hi": "नमस्कार {name}! आप बिद्युत रक्षक से जुड़ गए हैं। काम के आदेश यहीं लिखकर और आवाज़ में आएँगे। मरम्मत के बाद काम की फोटो भेजें। भाषा बदलने के लिए /language, अनलिंक के लिए /stop भेजें।",
+        "or": "ନମସ୍କାର {name}! ଆପଣ ବିଦ୍ୟୁତ ରକ୍ଷକ ସହ ଯୋଡ଼ି ହୋଇଗଲେ। କାମ ଆଦେଶ ଏଠାରେ ଲେଖା ଓ ସ୍ୱର ଆକାରରେ ଆସିବ। ମରାମତି ପରେ କାମର ଫଟୋ ପଠାନ୍ତୁ। ଭାଷା ବଦଳାଇବାକୁ /language, ଅନଲିଙ୍କ ପାଇଁ /stop ପଠାନ୍ତୁ।"},
     "photo_received": {
         "en": "Photo received. Waiting for review.",
         "hi": "फोटो मिल गई। समीक्षा का इंतज़ार है।",
@@ -132,11 +191,9 @@ REPLIES = {
 
 
 def reply(key: str, language: str | None, **kw) -> str:
-    """Bot reply in the lineman's language followed by English (so supervisors can read it too)."""
+    """Bot reply in the language the lineman chose (Odia, Hindi or English)."""
     code = LANG_CODE.get(language or "", "en")
-    local = REPLIES[key][code].format(**kw)
-    english = REPLIES[key]["en"].format(**kw)
-    return local if code == "en" else f"{local}\n\n{english}"
+    return REPLIES[key][code].format(**kw)
 
 
 def build_work_message(tx: dict, wo_number: str, fault: str, priority: str, tools: list[str]) -> dict:

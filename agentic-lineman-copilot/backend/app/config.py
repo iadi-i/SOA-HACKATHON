@@ -48,6 +48,12 @@ AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so th
 # Telegram work order. Set AUTO_FAULTS=false to only get critical faults from the fault buttons.
 AUTO_FAULTS = _bool("AUTO_FAULTS", True)
 
+# Voice messages on Telegram (see tts.py). Hindi and English use free neural voices.
+# Odia needs Azure Speech (native or-IN neural voice): set AZURE_SPEECH_KEY + AZURE_SPEECH_REGION.
+VOICE_MESSAGES = _bool("VOICE_MESSAGES", True)
+AZURE_SPEECH_KEY = os.getenv("AZURE_SPEECH_KEY", "").strip()           # secret, server-side only
+AZURE_SPEECH_REGION = os.getenv("AZURE_SPEECH_REGION", "centralindia").strip()
+
 
 def validate_runtime_config() -> None:
     if APP_ENV != "production":

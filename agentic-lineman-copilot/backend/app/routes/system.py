@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from .. import agents, database as db, storage, telegram_bot
+from .. import agents, database as db, messages, storage, telegram_bot
 from ..auth import require_reviewer, verify
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -16,9 +16,11 @@ class PinIn(BaseModel):
 
 @router.get("/linemen")
 def list_linemen():
-    rows = db.query_all("SELECT id, name, phone, language, base_village, linked_at, telegram_chat_id FROM linemen")
+    rows = db.query_all("SELECT id, name, phone, language, chat_lang, base_village, linked_at, telegram_chat_id FROM linemen")
     for r in rows:
         r["linked"] = r.pop("telegram_chat_id") is not None  # chat ids stay server-side
+        r["language"] = messages.lang_of(r)                    # the language he chose in Telegram, if any
+        r["lang_chosen"] = bool(r.pop("chat_lang"))
         r["open_tickets"] = db.query_one(
             "SELECT COUNT(*) n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (r["id"],))["n"]
     return rows

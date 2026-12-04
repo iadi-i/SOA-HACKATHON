@@ -37,7 +37,7 @@ def _decorate(tx: dict, open_tickets: dict) -> dict:
     return {**tx, "rated_current": round(risk.rated_current(tx["capacity_kva"]), 1),
             "failure_prob_30d": ev["failure_prob_30d"], "reasons": ev["reasons"], "explanation": ev["explanation"],
             "open_ticket_id": open_tickets.get(tx["id"]),
-            "data_source": real_data.source(tx["id"]) if REAL_DATA and tx["id"] not in simulator._manual_ids else None}
+            "data_source": real_data.source(tx["id"]) if REAL_DATA and tx["id"] not in simulator._manual_ids else []}
 
 
 @router.get("")

@@ -48,7 +48,7 @@ async function refresh() {
     const el = $(`#v-${k}`)
     el.innerHTML = `${fix(value, value < 10 ? 2 : 1)} <span class="tiny dim">${unit}</span>`
     el.style.color = hot ? 'var(--red)' : 'var(--text)'
-    const src = t.data_source && t.data_source.signals.includes(k) ? t.data_source : null
+    const src = (t.data_source || []).find((d) => d.signals.includes(k))
     $(`#src-${k}`).innerHTML = src
       ? `Real · <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a> · ${esc(src.timestamp.slice(0, 16))}`
       : ''

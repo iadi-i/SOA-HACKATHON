@@ -169,7 +169,6 @@ def _update_auto_faults(txs: list[dict]) -> None:
     log.info("Auto fault: %s (%s) %s; %d more queued", tx["id"], tx["village"], kind, _fault_queue)
 
 
-REAL_SIGNALS = ("oil_temp", "load_current")   # replayed from real transformer data when REAL_DATA is on
 
 
 def _healthy(tx_id: str, fallback: dict) -> dict:
@@ -197,7 +196,7 @@ def _step(tx: dict) -> dict:
         cur = tx[s] if tx[s] is not None else tgt[s]
         noise_scale = NOISE[s] * (tgt["load_current"] if s == "load_current" else 1)
         approach = APPROACH
-        if REAL_DATA and s in REAL_SIGNALS and real_data.available():
+        if REAL_DATA and s in real_data.signals():
             noise_scale = 0.0                  # real data carries its own noise
             if not disturbed:
                 approach = 1.0                 # healthy: show the real reading as it is

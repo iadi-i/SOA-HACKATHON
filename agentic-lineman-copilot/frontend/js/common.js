@@ -253,6 +253,7 @@ const NAV = [
   ['', [['index.html', 'About the project', 'about']]],
   ['Functions', [['dashboard.html', 'Dashboard', 'overview'], ['pipeline.html', 'Work orders', 'orders'], ['review.html', 'Photo review', 'review'], ['tickets.html', 'Tickets', 'tickets']]],
   ['Team', [['linemen.html', 'Field team', 'team']]],
+  ['Restricted', [['admin-login.html', 'Admin console', 'system']]],
 ]
 const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([href, label]) => [href, label])))
 export let latestStats = null

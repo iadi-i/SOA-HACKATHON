@@ -35,10 +35,10 @@ from .config import WEATHER_ALERTS, WEATHER_HOURS, WEATHER_INTERVAL_MINUTES
 log = logging.getLogger("weather")
 
 API_URL = "https://api.open-meteo.com/v1/forecast"
-SOURCE = "Open-Meteo live forecast"
+SOURCE = "Open-Meteo"
 SOURCE_URL = "https://open-meteo.com"
 MET_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
-MET_SOURCE = "MET Norway live forecast (backup)"
+MET_SOURCE = "MET Norway"
 MET_SOURCE_URL = "https://api.met.no"
 USER_AGENT = "bidyut-rakshak/1.0 (transformer weather watch)"   # MET Norway asks every app to identify itself
 GUST_FACTOR = 1.4

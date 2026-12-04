@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin dashboard · Bidyut Rakshak</title>
+  <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-app">
+<header class="admin-top">
+  <a class="auth-brand" href="/admin/dashboard"><img src="/img/logo.svg" alt="" width="36" height="36">
+    <span><div class="t">Bidyut Rakshak</div></span></a>
+  <span class="admin-pill">Admin console</span>
+  <div class="who">
+    <span>Signed in as <b class="em" id="who">…</b></span>
+    <button class="btn btn-ghost" id="logout" type="button">Sign out</button>
+  </div>
+</header>
+
+<main class="container stack">
+  <div class="page-head spread">
+    <div>
+      <div class="eyebrow">Administrator overview</div>
+      <h1>Transformer fleet control</h1>
+      <p class="muted" style="margin:6px 0 0">Live figures from the monitoring database, risk model and weather watch. Updated every 5 seconds.</p>
+    </div>
+    <div class="row">
+      <a class="btn btn-ghost" href="/dashboard.html">Public dashboard ↗</a>
+      <button class="btn btn-red" id="reset-all" type="button">Reset all test faults</button>
+    </div>
+  </div>
+
+  <div class="grid grid-6" id="kpis">
+    <div class="card stat kpi"><div><div class="stat-label">Monitored</div><div class="stat-value cyan" id="k-monitored">–</div><div class="tiny dim" id="k-mix"></div></div></div>
+    <div class="card stat kpi"><div><div class="stat-label">High risk</div><div class="stat-value red" id="k-high">–</div><div class="tiny dim" id="k-trigger"></div></div></div>
+    <div class="card stat kpi"><div><div class="stat-label">Max 30-day failure</div><div class="stat-value amber" id="k-prob">–</div><div class="tiny dim">highest in fleet</div></div></div>
+    <div class="card stat kpi"><div><div class="stat-label">Average risk</div><div class="stat-value" id="k-avg">–</div><div class="tiny dim">risk score 0–100</div></div></div>
+    <div class="card stat kpi"><div><div class="stat-label">Faults detected</div><div class="stat-value orange" id="k-faults">–</div><div class="tiny dim" id="k-active"></div></div></div>
+    <div class="card stat kpi"><div><div class="stat-label">Open tickets</div><div class="stat-value" id="k-open">–</div><div class="tiny dim" id="k-review"></div></div></div>
+  </div>
+
+  <div class="card flush scroll-y">
+    <div class="spread" style="padding:18px 20px 14px">
+      <div><h2>Risk score monitoring</h2><div class="tiny dim" style="margin-top:3px">All transformers, highest risk first · click a row to open its page</div></div>
+      <div class="tiny muted"><span class="live-dot"></span><span id="updated">Connecting…</span></div>
+    </div>
+    <table style="min-width:980px">
+      <thead><tr><th>ID</th><th>Village</th><th>Risk</th><th>30-day failure</th><th>Likely fault</th><th>Oil temp</th><th>Load</th><th>H₂ / C₂H₂</th><th>Moisture</th><th>PD</th><th>Weather</th><th>Status</th></tr></thead>
+      <tbody id="tx-body"><tr><td colspan="12" class="dim" style="text-align:center;padding:24px">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="card-title">Fault detection · why transformers are flagged</div>
+      <div id="faults"><div class="tiny dim">Loading…</div></div>
+    </div>
+    <div class="stack" style="margin:0">
+      <div class="card">
+        <div class="card-title">Weather watch</div>
+        <div id="weather"><div class="tiny dim">Loading…</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">System</div>
+        <dl class="kv" id="system" style="margin:0"></dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">System activity · agent log</div>
+      <div class="log" id="activity"></div>
+    </div>
+    <div class="card">
+      <div class="spread" style="margin-bottom:14px"><div class="card-title" style="margin:0">Security audit · admin sign-ins</div>
+        <button class="btn btn-ghost" id="revoke" type="button" style="padding:6px 11px;font-size:.8rem">Sign out other sessions</button></div>
+      <div class="log" id="audit"></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="/admin/assets/admin.js"></script>
+</body>
+</html>

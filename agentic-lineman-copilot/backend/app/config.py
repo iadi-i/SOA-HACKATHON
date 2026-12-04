@@ -63,6 +63,15 @@ VOICE_MESSAGES = _bool("VOICE_MESSAGES", True)
 AZURE_SPEECH_KEY = os.getenv("AZURE_SPEECH_KEY", "").strip()           # secret, server-side only
 AZURE_SPEECH_REGION = os.getenv("AZURE_SPEECH_REGION", "centralindia").strip()
 
+# Admin login (see admin_auth.py). Accounts are created only server-side with scripts/create_admin.py.
+# "supabase": passwords are checked by Supabase Auth (needs SUPABASE_URL + SUPABASE_SERVICE_KEY).
+# "local":    passwords are hashed with scrypt in the portal_users table (local development).
+ADMIN_AUTH_PROVIDER = os.getenv("ADMIN_AUTH_PROVIDER", "supabase" if SUPABASE_URL and SUPABASE_SERVICE_KEY else "local").strip().lower()
+ADMIN_SESSION_HOURS = float(os.getenv("ADMIN_SESSION_HOURS", "8"))       # absolute session lifetime
+ADMIN_IDLE_MINUTES = float(os.getenv("ADMIN_IDLE_MINUTES", "60"))        # signed out after this long idle
+# Extra origins allowed to send admin requests (comma separated). The site's own origin is always allowed.
+ADMIN_ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ADMIN_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+
 
 def validate_runtime_config() -> None:
     if APP_ENV != "production":
@@ -76,6 +85,8 @@ def validate_runtime_config() -> None:
     }
     if REVIEW_PIN_REQUIRED:
         required["REVIEWER_PIN"] = REVIEWER_PIN
+    if ADMIN_AUTH_PROVIDER not in ("supabase", "local"):
+        raise RuntimeError("ADMIN_AUTH_PROVIDER must be 'supabase' or 'local'.")
     missing = [name for name, value in required.items() if not value]
     if missing:
         raise RuntimeError(f"Missing required production environment variables: {', '.join(missing)}")

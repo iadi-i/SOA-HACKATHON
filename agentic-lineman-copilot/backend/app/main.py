@@ -14,9 +14,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import database, seed, simulator, storage, telegram_bot, weather
+from . import admin_auth, database, seed, simulator, storage, telegram_bot, weather
 from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEW_PIN_REQUIRED, REVIEWER_PIN, validate_runtime_config
-from .routes import system, tickets, transformers, weather as weather_routes
+from .routes import admin, system, tickets, transformers, weather as weather_routes
 
 # Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
 for _stream in (sys.stdout, sys.stderr):
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     database.init_db()
     seed.seed_if_empty()
     storage.init()
+    admin_auth.startup_check()
     if REVIEW_PIN_REQUIRED and database.IS_PG and len(REVIEWER_PIN) < 8:
         log.warning("REVIEWER_PIN is short. Use 8+ characters on a public deployment.")
     simulator.start()
@@ -62,6 +63,28 @@ async def revalidate_static(request, call_next):
     return response
 
 
+# Admin pages and APIs: never cached (so Back after logout cannot show them), never framed.
+ADMIN_PATHS = ("/admin", "/api/admin", "/admin-login.html", "/js/admin-login.js")
+ADMIN_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+             "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+             "frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def admin_security_headers(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(ADMIN_PATHS):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Content-Security-Policy"] = ADMIN_CSP
+    return response
+
+
+app.include_router(admin.api)
+app.include_router(admin.pages)
 app.include_router(transformers.router)
 app.include_router(tickets.router)
 app.include_router(weather_routes.router)

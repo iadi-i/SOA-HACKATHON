@@ -183,6 +183,14 @@ Ticket lifecycle: `assigned` (lineman not on Telegram yet) → `awaiting_photo` 
 | LLM agents | `backend/app/agents.py → _llm_hook()`, `messages.build_work_message()` | same dict in, dict out |
 | Vision model | `backend/app/vision.py → precheck()` | return `label, confidence, model, notes` |
 
+## Admin login
+
+Pre-approved administrators sign in at `/admin-login.html` and get the admin console at
+`/admin/dashboard` (fleet risk, 30-day failure probability, fault detection, weather, sensors,
+activity and a security audit log). There is no sign-up: create admins with
+`backend/scripts/create_admin.py`. Details, environment variables and the security model are in
+[docs/ADMIN_LOGIN.md](docs/ADMIN_LOGIN.md).
+
 ## Security notes
 
 - Secrets (bot token, Supabase service key, database password, PIN) live only in backend environment variables. The browser never sees them.

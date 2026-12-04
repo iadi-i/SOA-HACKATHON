@@ -29,3 +29,7 @@ services:
         sync: false
       - key: REVIEWER_PIN
         sync: false
+      # Admin login (/admin-login.html): passwords checked by Supabase Auth. Create admins with
+      # backend/scripts/create_admin.py (see docs/ADMIN_LOGIN.md). No extra secret needed.
+      - key: ADMIN_AUTH_PROVIDER
+        value: supabase

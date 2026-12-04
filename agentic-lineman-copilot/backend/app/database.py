@@ -100,9 +100,40 @@ CREATE TABLE IF NOT EXISTS agent_log (
     transformer_id TEXT,
     ticket_id INTEGER,
     created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS portal_users (
+    id {PK_AUTO},
+    email TEXT NOT NULL UNIQUE,
+    auth_user_id TEXT UNIQUE,
+    password_hash TEXT,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin','user')),
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT,
+    last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id {BIGINT} NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    ip TEXT,
+    user_agent TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id {PK_AUTO},
+    email TEXT,
+    event TEXT NOT NULL,
+    ip TEXT,
+    detail TEXT,
+    created_at TEXT
 )
 """
-TABLES = ("transformers", "linemen", "tickets", "ticket_events", "agent_log")
+# portal_users / admin_sessions / admin_audit_log: admin login (see admin_auth.py). Roles are only
+# changed server-side (scripts/create_admin.py or SQL); no API can change a role.
+TABLES = ("transformers", "linemen", "tickets", "ticket_events", "agent_log",
+          "portal_users", "admin_sessions", "admin_audit_log")
+AUTH_TABLES = ("portal_users", "admin_sessions", "admin_audit_log")
 
 VALID_TICKET_STATUSES = ("assigned", "awaiting_photo", "pending_review", "closed", "retake", "escalated")
 OPEN_TICKET_STATUSES = ("assigned", "awaiting_photo", "pending_review", "retake", "escalated")
@@ -158,6 +189,12 @@ def init_db() -> None:
         # Lock the tables away from Supabase's public REST API (anon key). The
         # backend connects as the table owner, which RLS does not restrict.
         statements += [f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY" for t in TABLES]
+        # Admin tables: also take every privilege away from Supabase's API roles, so even a
+        # wrong RLS policy added later could not expose password hashes, sessions or roles.
+        # (Only on Supabase, where those roles exist; one DO block, so it is not split on ';'.)
+        statements.append("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN "
+                          + " ".join(f"REVOKE ALL ON TABLE {t} FROM anon, authenticated;" for t in AUTH_TABLES)
+                          + " END IF; END $$")
 
     if IS_PG:  # migration: language each lineman picked in Telegram ('or' / 'hi' / 'en')
         statements.append("ALTER TABLE linemen ADD COLUMN IF NOT EXISTS chat_lang TEXT")

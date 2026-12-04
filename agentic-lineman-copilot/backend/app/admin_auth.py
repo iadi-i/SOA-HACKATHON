@@ -214,7 +214,7 @@ def create_session(response: Response, request: Request, user: dict) -> None:
     db.execute("INSERT INTO admin_sessions (token_hash, user_id, created_at, last_seen_at, expires_at, ip, user_agent) "
                "VALUES (?,?,?,?,?,?,?)",
                (_hash_token(token), user["id"], _iso(now), _iso(now), _iso(expires), client_ip(request),
-                (request.headers.get("user-agent") or "")[:200]))
+                (request.headers.get("user-agent") or "")[:200]), returning=False)
     db.execute("UPDATE portal_users SET last_login_at = ? WHERE id = ?", (_iso(now), user["id"]))
     response.set_cookie(COOKIE, token, max_age=int(ADMIN_SESSION_HOURS * 3600), path="/",
                         httponly=True, secure=_is_https(request), samesite="strict")

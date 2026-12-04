@@ -211,14 +211,17 @@ def init_db() -> None:
     log.info("Database ready: %s", "Supabase Postgres" if IS_PG else f"SQLite {DB_PATH}")
 
 
-def execute(sql: str, params: tuple | list = ()) -> int | None:
-    """Run a write statement. For INSERTs returns the new row id."""
+def execute(sql: str, params: tuple | list = (), returning: bool = True) -> int | None:
+    """Run a write statement. For INSERTs returns the new row id (pass returning=False for
+    tables without an `id` column, e.g. admin_sessions)."""
     def run(c):
         if IS_PG:
             q = _sql(sql)
-            is_insert = q.lstrip().upper().startswith("INSERT")
-            cur = c.execute(q + (" RETURNING id" if is_insert else ""), params)
-            return cur.fetchone()["id"] if is_insert else None
+            is_insert = returning and q.lstrip().upper().startswith("INSERT")
+            # admin_sessions uses token_hash as its primary key and has no id column.
+            should_return_id = is_insert and "INSERT INTO ADMIN_SESSIONS" not in q.upper()
+            cur = c.execute(q + (" RETURNING id" if should_return_id else ""), params)
+            return cur.fetchone()["id"] if should_return_id else None
         cur = c.execute(sql, params)
         c.commit()
         return cur.lastrowid

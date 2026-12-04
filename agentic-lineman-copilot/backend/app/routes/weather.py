@@ -23,7 +23,7 @@ def get_weather():
 @router.post("/check")
 def check_now():
     """Fetch the live forecast now instead of waiting for the next 15-minute check."""
-    weather.check()
+    weather.check(force=False)   # at most one fetch a minute, so clicks don't burn the free quota
     return get_weather()
 
 

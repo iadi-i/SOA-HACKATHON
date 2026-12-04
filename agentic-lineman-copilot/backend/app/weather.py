@@ -1,8 +1,13 @@
 """Weather Agent: live severe-weather watch for every transformer.
 
-Every WEATHER_INTERVAL_MINUTES the app fetches the next WEATHER_HOURS hours of forecast for
-each transformer's location from Open-Meteo (free, no API key, https://open-meteo.com), in one
-request for the whole fleet. It looks for weather that can damage a distribution transformer:
+Every WEATHER_INTERVAL_MINUTES the app fetches the next WEATHER_HOURS hours of forecast from
+Open-Meteo (free, no API key, https://open-meteo.com) in one request for the whole fleet.
+Transformers are grouped into ~11 km forecast cells (0.1 degree, about the model's own resolution),
+so 50 transformers cost ~11 locations of the free quota instead of 50. If Open-Meteo is busy or
+rate-limited (Render's free servers share their IP with many apps), it retries once and then falls
+back to MET Norway (api.met.no, free, no key; it has no gusts for India, so gusts are estimated as
+1.4 x the sustained wind, a usual gust factor over land).
+It looks for weather that can damage a distribution transformer:
 
     Cyclone     wind gusts >= 89 km/h         (IMD "severe cyclonic storm" wind speeds)
     Storm       wind gusts >= 62 km/h, or a thunderstorm forecast (WMO codes 95, 96, 99)
@@ -32,6 +37,13 @@ log = logging.getLogger("weather")
 API_URL = "https://api.open-meteo.com/v1/forecast"
 SOURCE = "Open-Meteo live forecast"
 SOURCE_URL = "https://open-meteo.com"
+MET_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+MET_SOURCE = "MET Norway live forecast (backup)"
+MET_SOURCE_URL = "https://api.met.no"
+USER_AGENT = "bidyut-rakshak/1.0 (transformer weather watch)"   # MET Norway asks every app to identify itself
+GUST_FACTOR = 1.4
+CELL_DEG = 0.1           # forecast cell size (~11 km)
+MIN_FETCH_SECONDS = 60   # "Check now" never fetches more than once a minute
 NEARBY_KM = 30           # linemen based within this distance of a transformer are warned
 RESEND_HOURS = 6
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -83,6 +95,7 @@ state = {
     "conditions": {},            # tx_id -> {"gust_now", "rain_24h", "max_gust", ...}
     "test": None,                # {"kind", "until"} while a demo alert is active
 }
+_last_fetch = 0.0
 _sent: dict[tuple[int, str], tuple[float, int]] = {}   # (lineman_id, hazard) -> (time sent, severity rank)
 _stop = threading.Event()
 _wake = threading.Event()
@@ -90,17 +103,90 @@ _lock = threading.Lock()
 
 
 # ------------------------------------------------------------------ forecast
-def _fetch(txs: list[dict]) -> list[dict]:
+class WeatherError(Exception):
+    pass
+
+
+def _cells(txs: list[dict]) -> dict[tuple, dict]:
+    """Group transformers into ~11 km cells: cell key -> {"lat", "lng", "ids"}."""
+    cells: dict[tuple, dict] = {}
+    for t in txs:
+        key = (round(t["lat"] / CELL_DEG), round(t["lng"] / CELL_DEG))
+        c = cells.setdefault(key, {"lats": [], "lngs": [], "ids": []})
+        c["lats"].append(t["lat"]); c["lngs"].append(t["lng"]); c["ids"].append(t["id"])
+    for c in cells.values():
+        c["lat"] = sum(c.pop("lats")) / len(c["ids"])
+        c["lng"] = sum(c.pop("lngs")) / len(c["ids"])
+    return cells
+
+
+def _get(url: str, params: dict, label: str) -> requests.Response:
+    """GET with one retry when the service is busy or rate-limited."""
+    for attempt in (1, 2):
+        try:
+            r = requests.get(url, params=params, timeout=20, headers={"User-Agent": USER_AGENT})
+        except requests.RequestException as e:
+            if attempt == 2:
+                raise WeatherError(f"{label}: {type(e).__name__}") from e
+            time.sleep(3)
+            continue
+        if r.ok:
+            return r
+        try:
+            reason = r.json().get("reason") or r.reason
+        except ValueError:
+            reason = r.reason
+        if attempt == 2 or (r.status_code != 429 and r.status_code < 500):
+            raise WeatherError(f"{label} {r.status_code}: {reason}")
+        time.sleep(3)
+    raise WeatherError(f"{label}: no response")
+
+
+def _fetch_open_meteo(cells: list[dict]) -> list[dict]:
     params = {
-        "latitude": ",".join(f"{t['lat']:.4f}" for t in txs),
-        "longitude": ",".join(f"{t['lng']:.4f}" for t in txs),
+        "latitude": ",".join(f"{c['lat']:.3f}" for c in cells),
+        "longitude": ",".join(f"{c['lng']:.3f}" for c in cells),
         "hourly": "wind_gusts_10m,precipitation,weather_code",
         "forecast_hours": WEATHER_HOURS, "timezone": "Asia/Kolkata", "wind_speed_unit": "kmh",
     }
-    r = requests.get(API_URL, params=params, timeout=20)
-    r.raise_for_status()
-    data = r.json()
-    return data if isinstance(data, list) else [data]
+    data = _get(API_URL, params, "Open-Meteo").json()
+    data = data if isinstance(data, list) else [data]
+    return [d.get("hourly") or {} for d in data]
+
+
+def _fetch_met_no(cells: list[dict]) -> list[dict]:
+    """Same hourly shape as Open-Meteo, from MET Norway (one request per cell)."""
+    out = []
+    for c in cells:
+        series = _get(MET_URL, {"lat": f"{c['lat']:.3f}", "lon": f"{c['lng']:.3f}"}, "MET Norway").json()
+        h = {"time": [], "wind_gusts_10m": [], "precipitation": [], "weather_code": []}
+        for step in series["properties"]["timeseries"]:
+            nxt = step["data"].get("next_1_hours")
+            if not nxt:            # hourly steps only (later ones are 6-hourly)
+                break
+            t = datetime.fromisoformat(step["time"].replace("Z", "+00:00")).astimezone(IST)
+            h["time"].append(t.strftime("%Y-%m-%dT%H:%M"))
+            h["wind_gusts_10m"].append(round(step["data"]["instant"]["details"].get("wind_speed", 0) * 3.6 * GUST_FACTOR, 1))
+            h["precipitation"].append(nxt.get("details", {}).get("precipitation_amount", 0))
+            h["weather_code"].append(95 if "thunder" in nxt.get("summary", {}).get("symbol_code", "") else 0)
+            if len(h["time"]) >= WEATHER_HOURS:
+                break
+        out.append(h)
+    return out
+
+
+def _forecast(txs: list[dict]) -> tuple[dict, str, str]:
+    """Hourly forecast per transformer id, from Open-Meteo, else MET Norway."""
+    cells = list(_cells(txs).values())
+    errors = []
+    for fetch, source, url in ((_fetch_open_meteo, SOURCE, SOURCE_URL), (_fetch_met_no, MET_SOURCE, MET_SOURCE_URL)):
+        try:
+            hourly = fetch(cells)
+            return {tid: h for c, h in zip(cells, hourly) for tid in c["ids"]}, source, url
+        except (WeatherError, ValueError, KeyError) as e:
+            log.warning("Weather fetch failed: %s", e)
+            errors.append(str(e))
+    raise WeatherError("; ".join(errors))
 
 
 def _assess(hourly: dict) -> dict:
@@ -219,8 +305,11 @@ def _notify(alert: dict, txs_by_id: dict, linemen: list[dict]) -> None:
         alert["notified"].append(entry)
 
 
-def check() -> dict:
-    """Fetch the forecast, update alerts and warn linemen. Safe to call any time."""
+def check(force: bool = True) -> dict:
+    """Fetch the forecast, update alerts and warn linemen. Safe to call any time.
+
+    force=False (the "Check now" button) skips the fetch if one ran in the last minute."""
+    global _last_fetch
     with _lock:
         txs = db.query_all("SELECT id, name, village, lat, lng FROM transformers ORDER BY id")
         if not txs:
@@ -228,18 +317,26 @@ def check() -> dict:
         test = state["test"]
         if test and test["until"] < time.time():
             state["test"] = test = None
-        try:
-            forecasts = _fetch(txs)
-            conditions = {t["id"]: _assess(f.get("hourly") or {}) for t, f in zip(txs, forecasts)}
-            state["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            state["error"] = None
-        except (requests.RequestException, ValueError) as e:
-            log.warning("Weather fetch failed: %s", type(e).__name__)
-            state["error"] = f"Could not reach the weather service ({type(e).__name__})"
-            conditions = dict(state["conditions"])
+        if not force and time.time() - _last_fetch < MIN_FETCH_SECONDS:
+            conditions = {k: v for k, v in state["conditions"].items()}
+        else:
+            _last_fetch = time.time()
+            try:
+                hourly, source, url = _forecast(txs)
+                conditions = {t["id"]: _assess(hourly.get(t["id"]) or {}) for t in txs}
+                state.update(checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                             error=None, source=source, source_url=url)
+            except WeatherError as e:
+                state["error"] = f"Weather services unavailable, showing the last forecast ({e})"
+                conditions = dict(state["conditions"])
+        if test is None:   # a test cyclone left over from the last check -> back to the real forecast
+            conditions = {k: (v.get("real") if v.get("is_test") else v) for k, v in conditions.items()}
+            conditions = {k: v for k, v in conditions.items() if v}
         if test:   # demo: a cyclone over the whole circle, on top of the real readings
             for t in txs:
-                conditions[t["id"]] = {**_test_conditions(), "gust_now": (conditions.get(t["id"]) or {}).get("gust_now")}
+                real = conditions.get(t["id"]) or {}
+                conditions[t["id"]] = {**_test_conditions(), "is_test": True, "real": real.get("real", real),
+                                       "gust_now": (real.get("real", real)).get("gust_now")}
         state["conditions"] = conditions
         alerts = _group(txs, conditions, bool(test))
         linemen = db.query_all("SELECT * FROM linemen")

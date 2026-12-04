@@ -47,6 +47,9 @@ AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so th
 # Demo mode: critical faults start on their own (see simulator.py). Each one creates a real ticket and
 # Telegram work order. Set AUTO_FAULTS=false to only get critical faults from the fault buttons.
 AUTO_FAULTS = _bool("AUTO_FAULTS", True)
+# Load current and oil temperature replay real transformer data (public ETT dataset, see real_data.py).
+# Set REAL_DATA=false to go back to fully simulated readings.
+REAL_DATA = _bool("REAL_DATA", True)
 
 # Voice messages on Telegram (see tts.py). Hindi and English use free neural voices.
 # Odia needs Azure Speech (native or-IN neural voice): set AZURE_SPEECH_KEY + AZURE_SPEECH_REGION.

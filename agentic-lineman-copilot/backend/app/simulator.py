@@ -18,8 +18,8 @@ import threading
 import time
 from collections import deque
 
-from . import agents, database as db, risk
-from .config import AUTO_FAULTS, RISK_TRIGGER, SIM_INTERVAL_SECONDS
+from . import agents, database as db, real_data, risk
+from .config import AUTO_FAULTS, REAL_DATA, RISK_TRIGGER, SIM_INTERVAL_SECONDS
 from .seed import BASELINES
 
 log = logging.getLogger("simulator")
@@ -169,8 +169,19 @@ def _update_auto_faults(txs: list[dict]) -> None:
     log.info("Auto fault: %s (%s) %s; %d more queued", tx["id"], tx["village"], kind, _fault_queue)
 
 
+REAL_SIGNALS = ("oil_temp", "load_current")   # replayed from real transformer data when REAL_DATA is on
+
+
+def _healthy(tx_id: str, fallback: dict) -> dict:
+    """Healthy operating point; load and oil temperature follow real data when available."""
+    base = dict(BASELINES.get(tx_id) or fallback)
+    if REAL_DATA:
+        base.update(real_data.current(tx_id, base) or {})
+    return base
+
+
 def _target(tx: dict) -> dict:
-    base = dict(BASELINES.get(tx["id"]) or {k: tx[k] for k in SIGNALS})
+    base = _healthy(tx["id"], {k: tx[k] for k in SIGNALS})
     if tx["active_fault"] in FAULT_TARGETS:
         base.update(FAULT_TARGETS[tx["active_fault"]](base, tx["capacity_kva"]))
     elif tx["id"] in STRESS:
@@ -180,11 +191,17 @@ def _target(tx: dict) -> dict:
 
 def _step(tx: dict) -> dict:
     tgt = _target(tx)
+    disturbed = bool(tx["active_fault"]) or tx["id"] in STRESS
     new = {}
     for s in SIGNALS:
         cur = tx[s] if tx[s] is not None else tgt[s]
         noise_scale = NOISE[s] * (tgt["load_current"] if s == "load_current" else 1)
-        val = cur + (tgt[s] - cur) * APPROACH + random.gauss(0, noise_scale)
+        approach = APPROACH
+        if REAL_DATA and s in REAL_SIGNALS and real_data.available():
+            noise_scale = 0.0                  # real data carries its own noise
+            if not disturbed:
+                approach = 1.0                 # healthy: show the real reading as it is
+        val = cur + (tgt[s] - cur) * approach + random.gauss(0, noise_scale)
         new[s] = round(max(0.0, val), 2)
     return new
 
@@ -223,9 +240,8 @@ def reset(tx_id: str) -> None:
     """Return a transformer to healthy readings immediately."""
     db.update_row("transformers", "id", tx_id, {"active_fault": None})
     _end_stress(tx_id)
-    base = BASELINES.get(tx_id)
-    if base:
-        ingest_reading(tx_id, dict(base))
+    if tx_id in BASELINES:
+        ingest_reading(tx_id, _healthy(tx_id, BASELINES[tx_id]))
 
 
 def stop_simulation_for(tx_id: str) -> None:
@@ -242,6 +258,8 @@ def _loop() -> None:
             for tx in txs:
                 if tx["id"] not in _manual_ids:
                     ingest_reading(tx["id"], _step(tx), tx)
+                    if REAL_DATA:
+                        real_data.advance(tx["id"])   # next real 15-minute reading
         except Exception:  # never let the simulator die
             log.exception("Simulator tick failed")
         _stop.wait(SIM_INTERVAL_SECONDS)

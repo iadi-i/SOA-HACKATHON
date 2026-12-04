@@ -4,7 +4,7 @@
 
 The sensors predict a failure. Five agents plan the fix and brief the nearest lineman in Odia or Hindi on a **real Telegram bot**. The lineman sends a repair photo back to the bot, and a **human reviewer** approves, rejects or escalates it on the website.
 
-> DGA and PD readings are simulated. The model uses rules or synthetic data and is ready for real data. A human reviews every repair photo.
+> Load current and oil temperature replay **real transformer data** from the public [ETT dataset](https://github.com/zhouhaoyi/ETDataset) (2 real transformers, 15-minute readings, 2016-2018, CC BY 4.0; see `backend/app/real_data.py`, turn off with `REAL_DATA=false`). DGA and PD readings are simulated. The model uses rules or synthetic data and is ready for real data. A human reviews every repair photo.
 
 **Stack:** Python FastAPI backend · **Supabase** (Postgres database + Storage for photos) · plain **HTML, CSS and JavaScript** frontend (no build step) · Telegram Bot API (long polling).
 

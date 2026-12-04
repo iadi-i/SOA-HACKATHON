@@ -20,6 +20,7 @@ $('#signals').innerHTML = SIGNALS.map(([k, label]) => `
   <div class="card signal">
     <div class="signal-head"><span class="small muted">${label}</span><span class="signal-value" id="v-${k}">–</span></div>
     <div id="c-${k}"></div>
+    <div class="tiny dim" id="src-${k}"></div>
   </div>`).join('')
 
 let tx = null
@@ -47,6 +48,10 @@ async function refresh() {
     const el = $(`#v-${k}`)
     el.innerHTML = `${fix(value, value < 10 ? 2 : 1)} <span class="tiny dim">${unit}</span>`
     el.style.color = hot ? 'var(--red)' : 'var(--text)'
+    const src = t.data_source && t.data_source.signals.includes(k) ? t.data_source : null
+    $(`#src-${k}`).innerHTML = src
+      ? `Real · <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a> · ${esc(src.timestamp.slice(0, 16))}`
+      : ''
     $(`#c-${k}`).innerHTML = sparkline(history.map((h) => h[k]), { warn, color: hot ? 'var(--red)' : 'var(--accent)', id: k })
   }
 }

@@ -622,3 +622,4 @@ td.dim[colspan], .dim#pending-loading { background: linear-gradient(90deg, trans
 .wx-place > div + div { margin-top: 3px; }
 .wx-temp { font-size: 1.5rem; font-weight: 700; color: var(--text); }
 .wx-temp span { font-size: 1.3rem; }
+#weather:empty { display: none; }

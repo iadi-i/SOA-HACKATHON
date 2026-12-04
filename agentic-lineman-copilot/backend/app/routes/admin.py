@@ -148,6 +148,7 @@ def audit_log(_: dict = Depends(admin_auth.require_admin)):
 @api.post("/sessions/revoke-others")
 def revoke_other_sessions(request: Request, user: dict = Depends(admin_auth.require_admin)):
     db.execute("DELETE FROM admin_sessions WHERE user_id = ? AND token_hash != ?", (user["id"], user["token_hash"]))
+    admin_auth.clear_gate_cache()
     admin_auth.audit("sessions_revoked", request, user["email"], "all other sessions")
     return {"ok": True}
 

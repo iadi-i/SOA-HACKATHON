@@ -185,7 +185,8 @@ Ticket lifecycle: `assigned` (lineman not on Telegram yet) → `awaiting_photo` 
 
 ## Admin login
 
-Pre-approved administrators sign in at `/admin-login.html` and get the admin console at
+The whole site requires an admin login: any address redirects to `/admin-login.html` until a
+pre-approved administrator signs in. They then get the admin console at
 `/admin/dashboard` (fleet risk, 30-day failure probability, fault detection, weather, sensors,
 activity and a security audit log). There is no sign-up: create admins with
 `backend/scripts/create_admin.py`. Details, environment variables and the security model are in

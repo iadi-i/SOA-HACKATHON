@@ -223,7 +223,36 @@ def create_session(response: Response, request: Request, user: dict) -> None:
 def end_session(request: Request) -> None:
     token = request.cookies.get(COOKIE)
     if token:
+        _gate_cache.pop(_hash_token(token), None)
         db.execute("DELETE FROM admin_sessions WHERE token_hash = ?", (_hash_token(token),))
+
+
+# The site-wide gate (main.py) checks the session on every request, and pages poll the API every few
+# seconds, so a positive check is remembered briefly. Logout clears it at once; an admin removed with
+# scripts/create_admin.py loses access within GATE_CACHE_SECONDS.
+GATE_CACHE_SECONDS = 10
+_gate_cache: dict[str, tuple[dict, float]] = {}
+
+
+def gate_user(request: Request) -> dict | None:
+    """Like session_user, with a short cache. Used only by the site-wide login gate."""
+    token = request.cookies.get(COOKIE)
+    if not token or len(token) > 200:
+        return None
+    th = _hash_token(token)
+    hit = _gate_cache.get(th)
+    if hit and time.time() - hit[1] < GATE_CACHE_SECONDS:
+        return hit[0]
+    user = session_user(request)
+    if user:
+        _gate_cache[th] = (user, time.time())
+    else:
+        _gate_cache.pop(th, None)
+    return user
+
+
+def clear_gate_cache() -> None:
+    _gate_cache.clear()
 
 
 def clear_cookie(response: Response, request: Request) -> None:

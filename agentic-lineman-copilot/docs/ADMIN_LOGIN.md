@@ -1,13 +1,19 @@
 # Admin login (Bidyut Rakshak)
 
-An admin-only area on top of the existing site. The public pages (dashboard, transformer pages
-with their fault-test buttons, work orders, tickets, field team) are unchanged and stay public.
+The whole website is restricted to pre-approved administrators. Whoever opens any address on the
+site first gets the admin login; after signing in they reach the admin console and every other page
+(dashboard, transformer pages with their fault-test buttons, work orders, tickets, field team).
 
 | URL | Who |
 |---|---|
-| `/admin-login.html` | anyone can open the form; only pre-approved admins get in |
-| `/admin/dashboard` | admins only (otherwise redirected to the login, or 403) |
-| `/api/admin/*` | admins only (401 not signed in, 403 signed in but not an admin) |
+| `/admin-login.html` (and the CSS, logo and script it needs), `/api/health` | anyone |
+| every other page | admins only; otherwise redirected to `/admin-login.html` |
+| every other file and API (`/api/*`, `/js/*`, `/photos/*`, `/docs`) | admins only; otherwise 401 |
+
+The check is a middleware in `backend/app/main.py` (`require_login_everywhere`) that runs on the
+server before any page, file or API answers. The Telegram bot, simulator and weather watch run
+inside the server and are not affected. An IoT gateway posting to `/api/transformers/{id}/readings`
+now also needs an admin session.
 
 ## How it works
 

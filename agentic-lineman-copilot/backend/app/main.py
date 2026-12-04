@@ -10,7 +10,9 @@ import logging
 import sys
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -80,6 +82,44 @@ async def admin_security_headers(request, call_next):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = ADMIN_CSP
+    return response
+
+
+# ------------------------------------------------------------------ site-wide login gate
+# The whole website is for signed-in administrators only. Every request is checked here, on the
+# server, before any page, file or API answers: not signed in -> pages redirect to the admin login,
+# everything else gets 401. Only the login page itself (and the files it needs) is open.
+OPEN_PATHS = {
+    "/admin-login.html", "/js/admin-login.js", "/css/style.css", "/css/admin.css",
+    "/img/logo.svg", "/img/grid-skyline.svg", "/favicon.ico",
+    "/api/health",                                   # Render health check
+    "/api/admin/login", "/api/admin/logout",
+}
+LOGIN_URL = "/admin-login.html"
+
+
+def _is_page(path: str) -> bool:
+    last = path.rsplit("/", 1)[-1]
+    return path == "/" or last.endswith(".html") or ("." not in last and not path.startswith(("/api/", "/photos/")))
+
+
+@app.middleware("http")
+async def require_login_everywhere(request: Request, call_next):
+    path = request.url.path
+    if path in OPEN_PATHS or request.method == "OPTIONS":
+        return await call_next(request)
+    user = await run_in_threadpool(admin_auth.gate_user, request)
+    if not admin_auth.is_admin(user):
+        if user:   # signed in, but not an administrator
+            return JSONResponse({"detail": "This account is not authorized for admin access"}, status_code=403)
+        if request.method in ("GET", "HEAD") and _is_page(path):
+            return RedirectResponse(LOGIN_URL, status_code=303, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"detail": "Admin login required"}, status_code=401, headers={"Cache-Control": "no-store"})
+    if request.method not in admin_auth.SAFE_METHODS and not admin_auth.same_origin(request):
+        return JSONResponse({"detail": "Request did not come from this site"}, status_code=403)
+    response = await call_next(request)
+    if _is_page(path):   # pages of a signed-in session: never cached, so Back after logout shows nothing
+        response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 
 

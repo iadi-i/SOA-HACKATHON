@@ -15,6 +15,8 @@ async function request(path, { method = 'GET', body, form } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   const res = await fetch(API_BASE + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
+  // The whole site needs an admin login (checked by the server). Signed out or session expired -> login page.
+  if (res.status === 401 || res.status === 403) { location.replace('/admin-login.html'); throw new Error('Please sign in') }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     const err = new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${res.status})`)
@@ -253,7 +255,7 @@ const NAV = [
   ['', [['index.html', 'About the project', 'about']]],
   ['Functions', [['dashboard.html', 'Dashboard', 'overview'], ['pipeline.html', 'Work orders', 'orders'], ['review.html', 'Photo review', 'review'], ['tickets.html', 'Tickets', 'tickets']]],
   ['Team', [['linemen.html', 'Field team', 'team']]],
-  ['Restricted', [['admin-login.html', 'Admin console', 'system']]],
+  ['Admin', [['admin/dashboard', 'Admin console', 'system']]],
 ]
 const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([href, label]) => [href, label])))
 export let latestStats = null
@@ -291,6 +293,7 @@ export function initShell(active, title) {
         <button class="btn btn-ghost icon-btn menu-btn" aria-label="Open menu">${icon('menu')}</button>
         <div><div class="topbar-crumb">Bidyut Rakshak</div><div class="topbar-title">${esc(title || TITLES[active] || 'Transformer')}</div></div>
         <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="sign-out" title="Sign out of Bidyut Rakshak">Sign out</button>
           <div class="theme-toggle" role="group" aria-label="Colour theme">
             <button type="button" data-theme-set="dark" aria-pressed="false" title="Dark theme">${icon('moon')}<span>Dark</span></button>
             <button type="button" data-theme-set="light" aria-pressed="false" title="Light theme">${icon('sun')}<span>Light</span></button>
@@ -300,6 +303,13 @@ export function initShell(active, title) {
     </div>`
   document.body.prepend(app)
   if (main) $('.app-main', app).append(main)
+
+  $('#sign-out', app).onclick = async () => {
+    try { await fetch(API_BASE + '/api/admin/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }) } catch {}
+    location.replace('/admin-login.html')
+  }
+  // A page restored with Back after signing out must not show old data: reload, and the server decides.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload() })
 
   setTheme(getTheme())
   app.querySelectorAll('[data-theme-set]').forEach((b) => (b.onclick = () => setTheme(b.dataset.themeSet)))

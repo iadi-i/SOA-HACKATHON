@@ -54,6 +54,36 @@ const WX_ICON = { cyclone: '🌀', storm: '⛈️', heavy_rain: '🌧️', wind:
 const WX_TONE = { severe: 'red', warning: 'amber', advisory: 'sky' }
 const wxTime = (t) => (t ? new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'next 48 h')
 
+const skyIcon = (p) => {
+  const c = (p.condition || '').toLowerCase()
+  if (c.includes('thunder')) return '⛈️'
+  if (c.includes('heavy') || c.includes('violent')) return '🌧️'
+  if (c.includes('rain') || c.includes('drizzle') || c.includes('shower')) return '🌦️'
+  if (c.includes('fog')) return '🌫️'
+  if (c.includes('overcast') || c === 'cloudy') return '☁️'
+  if (c.includes('partly')) return p.day ? '⛅' : '☁️'
+  return p.day ? '☀️' : '🌙'
+}
+const n0 = (v) => (v == null ? '–' : Math.round(v))
+
+/** HTML for the current weather across Khordha district + the 48 h outlook. */
+export function districtWeather(w) {
+  const d = w.district
+  if (!d || !d.places || !d.places.length) return '<div class="tiny dim">Loading district weather…</div>'
+  const o = w.outlook
+  const time = new Date(d.checked_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return `<div class="wx-district">${d.places.map((p) => `
+    <div class="wx-place">
+      <div class="tiny muted">${esc(p.name)}</div>
+      <div class="wx-temp"><span>${skyIcon(p)}</span> ${n0(p.temp)}°C</div>
+      <div class="small">${esc(p.condition)}</div>
+      <div class="tiny dim">${p.feels != null ? `Feels ${n0(p.feels)}° · ` : ''}Humidity ${n0(p.humidity)}%</div>
+      <div class="tiny dim">Wind ${n0(p.wind)} km/h · gusts ${n0(p.gust)}${p.rain ? ` · rain ${p.rain} mm` : ''}</div>
+    </div>`).join('')}</div>
+    ${o ? `<div class="tiny muted" style="margin-top:10px">Next 48 h across the district: gusts up to ${n0(o.max_gust)} km/h · rain up to ${n0(o.rain_24h)} mm in 24 h${o.thunder ? ' · thunderstorms possible' : ' · no thunderstorms'}</div>` : ''}
+    <div class="tiny dim">${esc(d.name)} · live from <a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(d.source)}</a> · updated ${time}</div>`
+}
+
 /** HTML for the live weather alerts (all of them, or only those affecting txId). */
 export function weatherBanner(w, txId = null) {
   const alerts = (w.alerts || []).filter((a) => !txId || a.transformers.some((t) => t.id === txId))
@@ -61,7 +91,7 @@ export function weatherBanner(w, txId = null) {
   const src = `<a href="${esc(w.source_url)}" target="_blank" rel="noopener">${esc(w.source)}</a>`
   if (!alerts.length) {
     return `<div class="wx wx-ok"><span class="wx-icon">🌤️</span><div><b>No severe weather expected</b>
-      <div class="tiny dim">No cyclone, storm or heavy rain forecast for ${txId ? 'this transformer' : `the ${w.transformers_checked || 0} transformers`} in the next 48 h · ${src} · ${checked}${w.error ? ` · <span class="amber">${esc(w.error)}</span>` : ''}</div></div></div>`
+      <div class="tiny dim">No cyclone, storm or heavy rain forecast for ${txId ? 'this transformer' : `the ${w.transformers_checked || 0} transformers`} in the next 48 h · ${src} · ${checked}</div></div></div>`
   }
   return alerts.map((a) => {
     const sent = a.notified.filter((n) => n.sent).map((n) => esc(n.name))

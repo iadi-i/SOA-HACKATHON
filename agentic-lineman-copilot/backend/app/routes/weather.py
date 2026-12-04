@@ -16,8 +16,12 @@ class TestIn(BaseModel):
 def get_weather():
     """Current alerts, worst first, with the linemen who were warned."""
     s = weather.state
-    return {k: s[k] for k in ("enabled", "source", "source_url", "checked_at", "error", "alerts")} | {
-        "test": bool(s["test"]), "transformers_checked": len(s["conditions"])}
+    real = [c.get("real", c) if c.get("is_test") else c for c in s["conditions"].values()]
+    outlook = {"max_gust": max((c["max_gust"] for c in real), default=None),
+               "rain_24h": max((c["rain_24h"] for c in real), default=None),
+               "thunder": any(c["thunder"] for c in real)} if real else None
+    return {k: s[k] for k in ("enabled", "source", "source_url", "checked_at", "error", "alerts", "district")} | {
+        "test": bool(s["test"]), "transformers_checked": len(s["conditions"]), "outlook": outlook}
 
 
 @router.post("/check")

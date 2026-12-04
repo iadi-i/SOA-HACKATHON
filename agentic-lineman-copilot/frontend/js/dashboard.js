@@ -1,4 +1,4 @@
-import { $, api, badge, countUp, esc, fix, initShell, onStats, poll, riskBar, toast, weatherBanner } from './common.js'
+import { $, api, badge, countUp, esc, fix, initShell, onStats, poll, riskBar, toast, weatherBanner, districtWeather } from './common.js'
 
 initShell('dashboard.html')
 
@@ -30,6 +30,7 @@ poll(async () => {
 // Live weather watch (Open-Meteo forecast, checked by the backend every 15 minutes)
 let wxTest = false
 function showWeather(w) {
+  $('#district').innerHTML = districtWeather(w)
   $('#weather').innerHTML = weatherBanner(w)
   wxTest = w.test
   $('#wx-test').textContent = wxTest ? '✕ Clear test alert' : '🌀 Test cyclone alert'

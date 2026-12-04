@@ -615,3 +615,10 @@ td.dim[colspan], .dim#pending-loading { background: linear-gradient(90deg, trans
 .wx-red { --c: var(--red); animation: wxpulse 2.4s ease-in-out infinite; }
 .wx-sky { --c: var(--sky); }
 @keyframes wxpulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent); } }
+
+/* Khordha district weather */
+.wx-district { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.wx-place { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.wx-place > div + div { margin-top: 3px; }
+.wx-temp { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+.wx-temp span { font-size: 1.3rem; }

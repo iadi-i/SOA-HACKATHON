@@ -48,6 +48,21 @@ NEARBY_KM = 30           # linemen based within this distance of a transformer a
 RESEND_HOURS = 6
 IST = timezone(timedelta(hours=5, minutes=30))
 
+# Current weather across Khordha district, shown on the dashboard.
+DISTRICT = "Khordha district"
+DISTRICT_PLACES = [
+    ("Bhubaneswar", 20.296, 85.825),
+    ("Khordha (HQ)", 20.182, 85.616),
+    ("Jatni", 20.160, 85.707),
+    ("Tangi", 19.927, 85.393),
+    ("Balugaon (Chilika)", 19.735, 85.217),
+]
+# WMO weather codes (Open-Meteo) -> text
+WMO_TEXT = {0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
+            51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
+            80: "Rain showers", 81: "Rain showers", 82: "Violent rain showers", 95: "Thunderstorm",
+            96: "Thunderstorm with hail", 99: "Thunderstorm with hail"}
+
 SEVERITY_RANK = {"advisory": 1, "warning": 2, "severe": 3}
 THUNDER_CODES = {95, 96, 99}
 
@@ -94,6 +109,7 @@ state = {
     "alerts": [],                # current alerts, worst first
     "conditions": {},            # tx_id -> {"gust_now", "rain_24h", "max_gust", ...}
     "test": None,                # {"kind", "until"} while a demo alert is active
+    "district": None,            # current weather across Khordha district
 }
 _last_fetch = 0.0
 _sent: dict[tuple[int, str], tuple[float, int]] = {}   # (lineman_id, hazard) -> (time sent, severity rank)
@@ -173,6 +189,65 @@ def _fetch_met_no(cells: list[dict]) -> list[dict]:
                 break
         out.append(h)
     return out
+
+
+def _met_text(symbol: str) -> str:
+    """MET Norway symbol code (e.g. 'lightrainshowers_day') -> text."""
+    base = symbol.split("_")[0]
+    for key, text in (("thunder", "Thunderstorm"), ("heavyrain", "Heavy rain"), ("lightrain", "Light rain"),
+                      ("rain", "Rain"), ("sleet", "Sleet"), ("fog", "Fog"), ("partlycloudy", "Partly cloudy"),
+                      ("cloudy", "Cloudy"), ("fair", "Mainly clear"), ("clearsky", "Clear sky")):
+        if key in base:
+            return text
+    return base or "–"
+
+
+def _district_open_meteo() -> list[dict]:
+    params = {
+        "latitude": ",".join(str(p[1]) for p in DISTRICT_PLACES),
+        "longitude": ",".join(str(p[2]) for p in DISTRICT_PLACES),
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,"
+                   "precipitation,weather_code,is_day",
+        "timezone": "Asia/Kolkata", "wind_speed_unit": "kmh",
+    }
+    data = _get(API_URL, params, "Open-Meteo").json()
+    data = data if isinstance(data, list) else [data]
+    out = []
+    for (name, lat, lng), d in zip(DISTRICT_PLACES, data):
+        c = d["current"]
+        code = c.get("weather_code") or 0
+        out.append({"name": name, "temp": c.get("temperature_2m"), "feels": c.get("apparent_temperature"),
+                    "humidity": c.get("relative_humidity_2m"), "wind": c.get("wind_speed_10m"),
+                    "gust": c.get("wind_gusts_10m"), "rain": c.get("precipitation"),
+                    "condition": WMO_TEXT.get(code, "–"), "code": code, "day": bool(c.get("is_day", 1))})
+    return out
+
+
+def _district_met_no() -> list[dict]:
+    out = []
+    for name, lat, lng in DISTRICT_PLACES:
+        step = _get(MET_URL, {"lat": f"{lat:.3f}", "lon": f"{lng:.3f}"}, "MET Norway").json()["properties"]["timeseries"][0]
+        now = step["data"]["instant"]["details"]
+        nxt = step["data"].get("next_1_hours") or {}
+        symbol = nxt.get("summary", {}).get("symbol_code", "")
+        wind = round(now.get("wind_speed", 0) * 3.6, 1)
+        out.append({"name": name, "temp": now.get("air_temperature"), "feels": None,
+                    "humidity": now.get("relative_humidity"), "wind": wind, "gust": round(wind * GUST_FACTOR, 1),
+                    "rain": nxt.get("details", {}).get("precipitation_amount"),
+                    "condition": _met_text(symbol), "code": 95 if "thunder" in symbol else None,
+                    "day": not symbol.endswith("_night")})
+    return out
+
+
+def _district() -> dict | None:
+    """Current weather at the main places of Khordha district (Open-Meteo, else MET Norway)."""
+    for fetch, source, url in ((_district_open_meteo, SOURCE, SOURCE_URL), (_district_met_no, MET_SOURCE, MET_SOURCE_URL)):
+        try:
+            return {"name": DISTRICT, "places": fetch(), "source": source, "source_url": url,
+                    "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        except (WeatherError, ValueError, KeyError, IndexError) as e:
+            log.warning("District weather failed: %s", e)
+    return None
 
 
 def _forecast(txs: list[dict]) -> tuple[dict, str, str]:
@@ -329,6 +404,7 @@ def check(force: bool = True) -> dict:
             except WeatherError as e:
                 state["error"] = f"Weather services unavailable, showing the last forecast ({e})"
                 conditions = dict(state["conditions"])
+            state["district"] = _district() or state["district"]   # keep the last reading if both services fail
         if test is None:   # a test cyclone left over from the last check -> back to the real forecast
             conditions = {k: (v.get("real") if v.get("is_test") else v) for k, v in conditions.items()}
             conditions = {k: v for k, v in conditions.items() if v}

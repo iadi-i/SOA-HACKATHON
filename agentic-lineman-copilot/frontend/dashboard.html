@@ -18,6 +18,16 @@
       <p>Khordha / Bhubaneswar distribution circle. Click any transformer to see its readings and test faults.</p>
     </div>
   </div>
+  <div class="card">
+    <div class="spread">
+      <div class="card-title" style="margin:0">Live weather watch</div>
+      <div class="row">
+        <button class="btn btn-ghost" id="wx-check">↻ Check now</button>
+        <button class="btn btn-red" id="wx-test">🌀 Test cyclone alert</button>
+      </div>
+    </div>
+    <div id="weather" style="margin-top:12px"><div class="tiny dim">Loading weather…</div></div>
+  </div>
   <div class="grid grid-4">
     <div class="card stat"><span class="stat-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
       <div><div class="stat-label">Monitored</div><div class="stat-value cyan" id="s-monitored">–</div><div class="tiny dim">transformers online</div></div></div>

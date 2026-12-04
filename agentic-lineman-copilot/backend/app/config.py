@@ -51,6 +51,12 @@ AUTO_FAULTS = _bool("AUTO_FAULTS", True)
 # Set REAL_DATA=false to go back to fully simulated readings.
 REAL_DATA = _bool("REAL_DATA", True)
 
+# Live severe-weather watch (Open-Meteo, free, no key; see weather.py). Linemen near transformers in the
+# path of a cyclone, storm or heavy rain get a Telegram warning.
+WEATHER_ALERTS = _bool("WEATHER_ALERTS", True)
+WEATHER_INTERVAL_MINUTES = int(os.getenv("WEATHER_INTERVAL_MINUTES", "15"))
+WEATHER_HOURS = int(os.getenv("WEATHER_HOURS", "48"))   # how far ahead to look
+
 # Voice messages on Telegram (see tts.py). Hindi and English use free neural voices.
 # Odia needs Azure Speech (native or-IN neural voice): set AZURE_SPEECH_KEY + AZURE_SPEECH_REGION.
 VOICE_MESSAGES = _bool("VOICE_MESSAGES", True)

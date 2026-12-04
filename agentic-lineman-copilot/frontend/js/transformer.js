@@ -1,4 +1,4 @@
-import { $, api, badge, esc, fix, initShell, meter, poll, riskBar, sparkline, toast } from './common.js'
+import { $, api, badge, esc, fix, initShell, meter, poll, riskBar, sparkline, toast, weatherBanner } from './common.js'
 
 initShell('')
 
@@ -38,6 +38,8 @@ async function refresh() {
   $('#fault').textContent = t.likely_fault
   $('#explanation').textContent = t.explanation
   $('#reasons').innerHTML = t.reasons.map((r) => `<li>${esc(r)}</li>`).join('')
+  const c = t.weather
+  $('#wx-now').textContent = c ? `Now: gusts ${Math.round(c.gust_now ?? 0)} km/h · next 48 h: gusts up to ${Math.round(c.max_gust)} km/h, rain up to ${Math.round(c.rain_24h)} mm in 24 h${c.thunder ? ', thunderstorms' : ''}` : ''
   $('#ticket-link').innerHTML = t.open_ticket_id
     ? `Open ticket #${t.open_ticket_id} · <a href="pipeline.html">view work order →</a>` : ''
 
@@ -55,6 +57,11 @@ async function refresh() {
     $(`#c-${k}`).innerHTML = sparkline(history.map((h) => h[k]), { warn, color: hot ? 'var(--red)' : 'var(--accent)', id: k })
   }
 }
+
+poll(async () => {
+  const w = await api.weather()
+  $('#weather').innerHTML = weatherBanner(w, id)
+}, 30000)
 
 poll(refresh, 3000, (e) => { $('#title').textContent = `Could not load ${id}: ${e.message}` })
 

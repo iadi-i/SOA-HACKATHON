@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import agents, database as db, real_data, risk, simulator
+from .. import agents, database as db, real_data, risk, simulator, weather
 from ..config import REAL_DATA
 
 router = APIRouter(prefix="/api/transformers", tags=["transformers"])
@@ -37,6 +37,7 @@ def _decorate(tx: dict, open_tickets: dict) -> dict:
     return {**tx, "rated_current": round(risk.rated_current(tx["capacity_kva"]), 1),
             "failure_prob_30d": ev["failure_prob_30d"], "reasons": ev["reasons"], "explanation": ev["explanation"],
             "open_ticket_id": open_tickets.get(tx["id"]),
+            "weather": weather.for_transformer(tx["id"]),
             "data_source": real_data.source(tx["id"]) if REAL_DATA and tx["id"] not in simulator._manual_ids else []}
 
 

@@ -14,9 +14,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import database, seed, simulator, storage, telegram_bot
+from . import database, seed, simulator, storage, telegram_bot, weather
 from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEW_PIN_REQUIRED, REVIEWER_PIN, validate_runtime_config
-from .routes import system, tickets, transformers
+from .routes import system, tickets, transformers, weather as weather_routes
 
 # Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
 for _stream in (sys.stdout, sys.stderr):
@@ -37,9 +37,11 @@ async def lifespan(app: FastAPI):
         log.warning("REVIEWER_PIN is short. Use 8+ characters on a public deployment.")
     simulator.start()
     telegram_bot.start()
+    weather.start()
     yield
     simulator.stop()
     telegram_bot.stop()
+    weather.stop()
 
 
 app = FastAPI(title="Agentic Lineman Copilot", version="2.0", lifespan=lifespan,
@@ -62,6 +64,7 @@ async def revalidate_static(request, call_next):
 
 app.include_router(transformers.router)
 app.include_router(tickets.router)
+app.include_router(weather_routes.router)
 app.include_router(system.router)
 
 

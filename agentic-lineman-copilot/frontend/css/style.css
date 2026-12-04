@@ -601,3 +601,17 @@ td.dim[colspan], .dim#pending-loading { background: linear-gradient(90deg, trans
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 @media print { .sidebar, .topbar, .no-print, .toasts { display: none !important; } .app { display: block; } body { background: #fff; color: #000; } }
+
+/* ------------------------------------------------------------------ weather alerts */
+.wx { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--line)) 45%, transparent);
+  background: color-mix(in srgb, var(--c, var(--surface-2)) 9%, var(--surface-2)); }
+.wx + .wx { margin-top: 10px; }
+.wx b { margin-right: 6px; }
+.wx > div > div { margin-top: 4px; }
+.wx-icon { font-size: 1.6rem; line-height: 1; }
+.wx-ok { --c: var(--green); }
+.wx-amber { --c: var(--amber); }
+.wx-red { --c: var(--red); animation: wxpulse 2.4s ease-in-out infinite; }
+.wx-sky { --c: var(--sky); }
+@keyframes wxpulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent); } }

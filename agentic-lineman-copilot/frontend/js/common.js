@@ -44,6 +44,38 @@ export const api = {
   agentLog: (limit = 100) => request(`/api/agent-log?limit=${limit}`),
   queue: () => request('/api/queue'),
   stats: () => request('/api/stats'),
+  weather: () => request('/api/weather'),
+  weatherCheck: () => request('/api/weather/check', { method: 'POST' }),
+  weatherTest: (on) => request('/api/weather/test', { method: 'POST', body: { on } }),
+}
+
+// ------------------------------------------------------------------ weather alerts
+const WX_ICON = { cyclone: '🌀', storm: '⛈️', heavy_rain: '🌧️', wind: '💨' }
+const WX_TONE = { severe: 'red', warning: 'amber', advisory: 'sky' }
+const wxTime = (t) => (t ? new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'next 48 h')
+
+/** HTML for the live weather alerts (all of them, or only those affecting txId). */
+export function weatherBanner(w, txId = null) {
+  const alerts = (w.alerts || []).filter((a) => !txId || a.transformers.some((t) => t.id === txId))
+  const checked = w.checked_at ? `checked ${new Date(w.checked_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'checking…'
+  const src = `<a href="${esc(w.source_url)}" target="_blank" rel="noopener">${esc(w.source)}</a>`
+  if (!alerts.length) {
+    return `<div class="wx wx-ok"><span class="wx-icon">🌤️</span><div><b>No severe weather expected</b>
+      <div class="tiny dim">No cyclone, storm or heavy rain forecast for ${txId ? 'this transformer' : `the ${w.transformers_checked || 0} transformers`} in the next 48 h · ${src} · ${checked}${w.error ? ` · <span class="amber">${esc(w.error)}</span>` : ''}</div></div></div>`
+  }
+  return alerts.map((a) => {
+    const sent = a.notified.filter((n) => n.sent).map((n) => esc(n.name))
+    const unlinked = a.notified.filter((n) => !n.linked).map((n) => esc(n.name))
+    const who = a.severity === 'advisory' ? 'Advisory only, no message sent.'
+      : [sent.length ? `Warning sent to ${sent.join(', ')} on Telegram.` : '', unlinked.length ? `<span class="amber">Not on Telegram: ${unlinked.join(', ')}</span>` : ''].filter(Boolean).join(' ')
+    const places = txId ? '' : ` · ${a.transformers.length} transformer${a.transformers.length > 1 ? 's' : ''}: ${a.transformers.slice(0, 8).map((t) => esc(t.village)).join(', ')}${a.transformers.length > 8 ? '…' : ''}`
+    return `<div class="wx wx-${WX_TONE[a.severity]}"><span class="wx-icon">${WX_ICON[a.hazard] || '⚠️'}</span><div>
+      <b>${a.test ? '[TEST] ' : ''}${esc(a.title)} expected around ${esc(wxTime(a.peak_time))}</b>
+      <span class="badge b-${WX_TONE[a.severity]}">${esc(a.severity)}</span>
+      <div class="small">Gusts up to ${Math.round(a.max_gust)} km/h · rain up to ${Math.round(a.rain_24h)} mm in 24 h${places}</div>
+      <div class="small muted">${esc(a.advice)}</div>
+      <div class="tiny dim">${who} · ${src} · ${checked}</div></div></div>`
+  }).join('')
 }
 
 export const photoUrl = (u) => (!u ? null : u.startsWith('http') ? u : API_BASE + u)
